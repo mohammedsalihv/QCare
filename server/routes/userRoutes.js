@@ -52,6 +52,18 @@ const router = express.Router();
 
 // Apply protection to all routes in this file
 router.use(protect);
+router.get('/profile/signature', (req, res) => res.set('Cache-Control', 'no-store').json({ signature: req.user.signature || null }));
+router.put('/profile/signature', async (req, res) => {
+  try {
+    const signature = require('../utils/approvalSignature').validateSignature(req.body.image);
+    await require('../models/users').updateOne({ _id: req.user._id }, { $set: { signature } });
+    res.set('Cache-Control', 'no-store').json({ signature });
+  } catch (error) { res.status(400).json({ message: error.message }); }
+});
+router.delete('/profile/signature', async (req, res) => {
+  await require('../models/users').updateOne({ _id: req.user._id }, { $unset: { signature: 1 } });
+  res.json({ signature: null });
+});
 router.get("/directory", getUserDirectory);
 
 router.put("/profile", (req, res, next) => {

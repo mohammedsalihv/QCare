@@ -61,4 +61,5 @@ const trainingRecordSchema = new mongoose.Schema({
   timestamps: true
 });
 
+trainingRecordSchema.plugin(require('../utils/approvalSignature').plugin);
 module.exports = mongoose.model('TrainingRecord', trainingRecordSchema);

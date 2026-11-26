@@ -1,3 +1,4 @@
+const { appendSignature } = require('../utils/approvalSignature');
 const event = require('../utils/workflowNotifications');
 const notifyChange = (req, change, status = change.status) => event({module: 'Change request', recordId: change._id, title: change.title, status, actor: req.user, requester: change.requestedBy, reason: change.rejectionReason || '', actionLink: '/dashboard/change-management'});
 const ChangeRequest = require('../models/ChangeRequest');
@@ -69,6 +70,7 @@ exports.createChangeRequest = async (req, res) => {
       changeId,
       requestedBy: req.user._id
     });
+    if (change.status !== previousStatus && ['Approved', 'Rejected'].includes(change.status)) appendSignature(change, req.user, 'Change request ' + change.status.toLowerCase());
     await change.save(); await notifyChange(req, change);
     
     await AuditLog.create({

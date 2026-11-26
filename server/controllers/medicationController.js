@@ -1,3 +1,4 @@
+const { appendSignature } = require('../utils/approvalSignature');
 const MedicationError = require('../models/MedicationError');
 const HighAlertMedication = require('../models/HighAlertMedication');
 const MedicalWaste = require('../models/MedicalWaste');
@@ -54,11 +55,12 @@ exports.getErrors = async (req, res) => {
 
 exports.reviewError = async (req, res) => {
   try {
-    const error = await MedicationError.findByIdAndUpdate(req.params.id, {
-      ...req.body,
-      status: 'closed',
-      reviewedBy: req.user._id
-    }, { new: true });
+    const error = await MedicationError.findById(req.params.id);
+    if (!error) return res.status(404).json({ message: 'Medication error not found.' });
+    if (error.status === 'closed') return res.status(409).json({ message: 'Medication error is already closed.' });
+    for (const key of ['reviewNotes', 'preventiveMeasures', 'rootCause', 'correctiveAction']) if (typeof req.body[key] === 'string') error[key] = req.body[key];
+    error.status = 'closed'; error.reviewedBy = req.user._id;
+    appendSignature(error, req.user, 'Medication error review completed'); await error.save();
     res.json(error);
   } catch (error) {
     res.status(400).json({ message: error.message });

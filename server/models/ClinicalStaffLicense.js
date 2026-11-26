@@ -12,4 +12,5 @@ const schema = new mongoose.Schema({
  history:[revision], createdBy:{type:mongoose.Schema.Types.ObjectId,ref:'User',required:true}
 },{timestamps:true,optimisticConcurrency:true});
 schema.index({profession:1,expiryDate:1,_id:1});
+schema.plugin(require('../utils/approvalSignature').plugin);
 module.exports=mongoose.model('ClinicalStaffLicense',schema);

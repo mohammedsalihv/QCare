@@ -22,4 +22,5 @@ const changeRequestSchema = new mongoose.Schema({
   approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
 }, { timestamps: true });
 
+changeRequestSchema.plugin(require('../utils/approvalSignature').plugin);
 module.exports = mongoose.model('ChangeRequest', changeRequestSchema);

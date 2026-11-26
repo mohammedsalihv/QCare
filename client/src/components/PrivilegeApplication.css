@@ -42,3 +42,47 @@
 .privilege-application .iw-days { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; margin:10px 0; text-align:center; }
 .privilege-application .iw-days button { padding:6px; }
 @media(max-width:700px) { .privilege-application .pa-grid, .privilege-application .pa-procedure { grid-template-columns:1fr; } .privilege-application section { padding:18px; } .privilege-application footer, .privilege-application summary { flex-wrap:wrap; } }
+
+/* Application workspace */
+.privilege-application.pa-compose .pa-compose-header { padding:28px 30px; border-radius:18px; background:linear-gradient(115deg,#103f45,#176566); color:white; margin-bottom:18px; }
+.privilege-application.pa-compose .pa-compose-header .pa-eyebrow { color:#b4dfd8; font-size:10px; letter-spacing:.14em; }
+.privilege-application.pa-compose .pa-compose-header h2 { color:white; font-size:28px; letter-spacing:-.04em; margin:12px 0 8px; }
+.privilege-application.pa-compose .pa-compose-header > p:last-child { color:#d3e8e7; font-size:13px; margin:0; }
+.privilege-application.pa-compose .pa-steps { display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid #dbe5e7; border-radius:14px; background:white; padding:6px; margin-bottom:24px; }
+.privilege-application.pa-compose .pa-steps li { display:flex; align-items:center; gap:12px; padding:14px; margin:0; background:transparent; }
+.pa-compose .pa-step-number { display:grid; place-items:center; width:32px; height:32px; flex-shrink:0; border:1px solid #d1dde1; border-radius:50%; color:#657b83; font-size:11px; font-weight:700; }
+.privilege-application.pa-compose .pa-steps [aria-current] { background:#edf6f4; }
+.pa-compose .pa-steps [aria-current] .pa-step-number { background:#0f766e; color:white; border-color:#0f766e; }
+.pa-compose .pa-steps strong { display:block; font-size:13px; }
+.pa-compose .pa-steps small { display:block; font-size:11px; color:#62777f; margin-top:3px; font-weight:400; }
+.privilege-application.pa-compose form section { border-radius:16px; padding:26px; box-shadow:0 3px 14px #183a4304; }
+.pa-section-heading { display:flex; gap:14px; align-items:flex-start; border-bottom:1px solid #edf1f3; padding-bottom:20px; margin-bottom:22px; }
+.pa-section-heading > span { background:#eef6f5; border:1px solid #d6e8e4; color:#0f766e; border-radius:10px; width:36px; height:36px; display:grid; place-items:center; flex-shrink:0; font-size:11px; font-weight:700; }
+.privilege-application .pa-section-heading h3 { margin:0 0 4px; font-size:17px; color:#183a43; }
+.privilege-application .pa-section-heading p { margin:0; font-size:12px; color:#62777f; }
+.privilege-application .pa-request-types { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-bottom:24px; }
+.pa-request-types legend { font-size:12px; font-weight:600; margin-bottom:10px; }
+.privilege-application .pa-request-types label { position:relative; padding:17px 12px 15px; border:1px solid #d6e1e5; border-radius:11px; cursor:pointer; background:#fff; }
+.privilege-application .pa-request-types label.is-selected { background:#eff8f5; border-color:#5aab96; box-shadow:0 0 0 1px #5aab9615; }
+.privilege-application .pa-request-types input[type=radio] { width:14px; height:14px; margin:0 0 12px; padding:0; accent-color:#0f766e; }
+.pa-request-types strong { display:block; font-size:12px; color:#183a43; }
+.pa-request-types small { display:block; margin-top:5px; font-size:10px; line-height:1.5; font-weight:400; color:#62777f; }
+.privilege-application.pa-compose label { color:#344e59; font-size:12px; }
+.privilege-application.pa-compose input:not([type=file]):not([type=radio]), .privilege-application.pa-compose textarea { background:#fbfcfd; border-color:#d9e3e7; font-size:13px; }
+.privilege-application.pa-compose .pa-procedure { padding:16px; background:#f5f8f9; border:1px solid #e5ecef; border-radius:12px; grid-template-columns:minmax(0,1.5fr) minmax(150px,1fr) auto; }
+.privilege-application.pa-compose .pa-procedure button { font-size:11px; padding:12px 9px; }
+.privilege-application.pa-compose .pa-upload { padding:24px; background:#f6faf9; border:1px dashed #a1c4bb; text-align:center; }
+.privilege-application.pa-compose .pa-upload input { margin:14px auto 0; font-size:12px; }
+.privilege-application.pa-compose .pa-upload input::file-selector-button { background:white; border:1px solid #bfd5cf; border-radius:7px; padding:8px 12px; color:#0f766e; margin-right:10px; cursor:pointer; }
+.privilege-application.pa-compose form footer { padding:18px 22px; border:1px solid #dbe5e7; background:white; border-radius:12px; font-size:12px; }
+@media(max-width:700px) {
+ .privilege-application.pa-compose .pa-compose-header { padding:22px; }
+ .privilege-application.pa-compose .pa-compose-header h2 { font-size:24px; }
+ .privilege-application.pa-compose form section { padding:18px; }
+ .privilege-application.pa-compose .pa-procedure { grid-template-columns:1fr; }
+ .privilege-application .pa-request-types { grid-template-columns:1fr; }
+ .privilege-application .pa-request-types label { padding-left:38px; }
+ .privilege-application .pa-request-types input[type=radio] { position:absolute; left:13px; top:19px; }
+ .privilege-application.pa-compose .pa-steps li { padding:10px 8px; gap:8px; }
+ .pa-compose .pa-steps small { display:none; }
+}

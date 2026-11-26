@@ -1,3 +1,4 @@
+import { Navigate } from 'react-router-dom';
 import React, { useState, useEffect } from 'react';
 import WorkspaceNav from './WorkspaceNav';
 import AppFooter from './AppFooter';
@@ -12,7 +13,8 @@ const DashboardLayout = ({ children }) => {
 
   // Get user info from localStorage
   const userInfoStr = localStorage.getItem('userInfo');
-  const userInfo = userInfoStr ? JSON.parse(userInfoStr) : null;
+  let userInfo = null;
+  try { userInfo = userInfoStr ? JSON.parse(userInfoStr) : null; } catch { /* An invalid session must return to sign-in. */ }
 
   // Format user for components
   const user = userInfo ? {
@@ -46,7 +48,9 @@ const DashboardLayout = ({ children }) => {
     // Listen for notifications
     socket.on('new-notification', () => { fetchFeed(); });
 
-    return () => {
+    if (!userInfo?.token) return <Navigate to="/" replace />;
+
+  return () => {
       socket.disconnect();
     };
   }, [user?._id, user?.role, fetchFeed]);

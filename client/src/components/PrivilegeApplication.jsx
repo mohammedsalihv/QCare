@@ -1,4 +1,5 @@
 import PrivilegeWorkflow from './PrivilegeWorkflow';
+import ApprovalSignatures, { ApprovalSignaturePreview } from './ApprovalSignatures';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import Select from './Select';
@@ -30,7 +31,7 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
   const set = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
   useEffect(() => {
     const controller = new AbortController();
-    Promise.all([axios.get('/api/cp/privileges/options', { ...getAuthConfig(), signal: controller.signal }), axios.get(reviewQueue ? '/api/cp/privileges' : '/api/cp/privileges/mine', { ...getAuthConfig(), signal: controller.signal })]).then(([options, applications]) => {
+    Promise.all([axios.get('/api/cp/privileges/options', { ...getAuthConfig(), signal: controller.signal }), reviewQueue ? axios.get('/api/cp/privileges', { ...getAuthConfig(), signal: controller.signal }) : Promise.resolve({ data: [] })]).then(([options, applications]) => {
       setApprovers(options.data.approvers); setRows(applications.data); setError('');
     }).catch(e => { if (!controller.signal.aborted) setError(e.response?.data?.message || 'Unable to load applications. Please retry.'); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -64,29 +65,29 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
     try { await axios.put(`/api/cp/privileges/${row._id}/approve`, { decision, reviewNotes: notes[row._id] || '' }, getAuthConfig()); setRevision(value => value + 1); setNotice(`Application ${decision === 'approve' ? 'approved' : 'rejected'}.`); }
     catch (e) { setError(e.response?.data?.message || 'Unable to save this decision.'); } finally { setBusy(false); }
   };
-  return <div className="privilege-application">
-    <header><p className="pa-eyebrow">Clinical privileges</p><h2>{reviewQueue ? 'Application reviews' : 'Apply for clinical privileges'}</h2><p>{reviewQueue ? 'Review the requested scope, justification, dates and supporting evidence.' : 'Explain the clinical scope you need and send it to an authorised reviewer.'}</p></header>
+  return <div className={`privilege-application ${reviewQueue ? '' : 'pa-compose'}`}>
+    <header className={reviewQueue ? undefined : 'pa-compose-header'}><p className="pa-eyebrow">{reviewQueue ? 'Clinical privileges' : 'CLINICAL SCOPE · APPLICATION'}</p><h2>{reviewQueue ? 'Application reviews' : 'Define your scope of care'}</h2><p>{reviewQueue ? 'Review the requested scope, justification, dates and supporting evidence.' : 'Request new privileges, renew your approval or extend your clinical scope.'}</p></header>
     {error && <div className="pa-error" role="alert">{error} <button type="button" onClick={() => setRevision(value => value + 1)}>Reload applications</button></div>}
     {notice && <p className="pa-notice" role="status">{notice}</p>}
     {!reviewQueue && <>
-      <ol className="pa-steps"><li aria-current={step === 1 ? 'step' : undefined}>1 · Application details</li><li aria-current={step === 2 ? 'step' : undefined}>2 · Review & submit</li></ol>
+      <ol className="pa-steps"><li aria-current={step === 1 ? 'step' : undefined}><span className="pa-step-number">01</span><div><strong>Application details</strong><small>Clinician, scope & evidence</small></div></li><li aria-current={step === 2 ? 'step' : undefined}><span className="pa-step-number">02</span><div><strong>Review & submit</strong><small>Check and send for approval</small></div></li></ol>
       <form onSubmit={e => { e.preventDefault(); const issue = check(); setError(issue); if (!issue) { setStep(2); setNotice(''); } }}>
         <fieldset disabled={busy || loading} hidden={step !== 1}>
-          <section><h3>Who & why</h3><div className="pa-grid">
+          <section><div className="pa-section-heading"><span>01</span><div><h3>Clinician & request</h3><p>Tell us who is applying and the scope they need.</p></div></div><fieldset className="pa-request-types"><legend>Application type</legend>{[['new', 'New privileges', 'Apply for a new scope of care'], ['renewal', 'Renew privileges', 'Continue an existing approval'], ['extension', 'Extend scope', 'Add to your clinical activities']].map(([value, title, hint]) => <label key={value} className={form.applicationType === value ? 'is-selected' : ''}><input type="radio" name="applicationType" value={value} checked={form.applicationType === value} onChange={() => set('applicationType', value)} /><strong>{title}</strong><small>{hint}</small></label>)}</fieldset><div className="pa-grid">
             <div><label>Clinician *</label>{onBehalf ? <UserSelect aria-label="Clinician" value={form.staffId} selectedLabel={user.employeeName} onChange={e => { set('staffId', e.target.value); setClinicianName(e.target.selectedOptions[0]?.text || ''); set('assignedApprover', ''); }} /> : <p>{user.employeeName || 'Your signed-in account'}</p>}</div>
-            <label>Application type<Select value={form.applicationType} onChange={e => set('applicationType', e.target.value)}><option value="new">New privileges</option><option value="renewal">Renew existing privileges</option><option value="extension">Extend clinical scope</option></Select></label>
+
             <label>Clinical specialty *<input required maxLength={150} value={form.specialty} onChange={e => set('specialty', e.target.value)} placeholder="e.g. General dentistry" /></label>
             <label>Privilege type<Select value={form.privilegeType} onChange={e => set('privilegeType', e.target.value)}><option value="core">Core</option><option value="special">Special</option><option value="emergency">Emergency</option></Select></label>
           </div><label>Why are these privileges needed? *<textarea required maxLength={4000} rows={4} value={form.reason} onChange={e => set('reason', e.target.value)} placeholder="Describe the service need, relevant training and experience, and why you are applying or renewing." /></label></section>
-          <section><h3>Which procedures?</h3><p>List the exact procedures or activities and the supervision you are requesting.</p>
+          <section><div className="pa-section-heading"><span>02</span><div><h3>Procedures & supervision</h3><p>Define the activities and level of supervision you are requesting.</p></div></div>
             {procedures.map((procedure, index) => <div className="pa-procedure" key={index}><label>Procedure {index + 1} *<input required maxLength={300} value={procedure.name} onChange={e => setProcedures(procedures.map((p, i) => i === index ? { ...p, name: e.target.value } : p))} /></label><label>Supervision<Select value={procedure.level} onChange={e => setProcedures(procedures.map((p, i) => i === index ? { ...p, level: e.target.value } : p))}>{Object.entries(levels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></label><button type="button" disabled={procedures.length === 1} aria-label={`Remove procedure ${index + 1}`} onClick={() => setProcedures(procedures.filter((_, i) => i !== index))}>Remove</button></div>)}
             <button type="button" disabled={procedures.length >= 50} onClick={() => setProcedures([...procedures, { name: '', level: 'independent' }])}>+ Add procedure</button>
           </section>
-          <section><h3>When & who approves?</h3><div className="pa-grid"><IncidentDateField label="Requested start date" required value={form.requestedStartDate} onChange={value => set('requestedStartDate', value)} /><IncidentDateField label="Requested end date" required value={form.expiryDate} onChange={value => set('expiryDate', value)} /></div>
+          <section><div className="pa-section-heading"><span>03</span><div><h3>Dates & approval</h3><p>Choose the requested period and an independent reviewer.</p></div></div><div className="pa-grid"><IncidentDateField label="Requested start date" required value={form.requestedStartDate} onChange={value => set('requestedStartDate', value)} /><IncidentDateField label="Requested end date" required value={form.expiryDate} onChange={value => set('expiryDate', value)} /></div>
             <label>Assigned approver *<Select aria-label="Assigned approver" value={form.assignedApprover} onChange={e => set('assignedApprover', e.target.value)}><option value="">Select an authorised reviewer</option>{approvers.filter(p => p._id !== form.staffId).map(p => <option value={p._id} key={p._id}>{p.employeeName} · {String(p.designation || '').trim().toLowerCase() === 'medical director' ? 'Medical Director' : 'Quality Manager'}</option>)}</Select></label>
             <p>Approval authority: Medical Director or Quality Manager. The applicant and submitter cannot approve their own request.</p>
           </section>
-          <section><h3>Supporting documents <span>Optional</span></h3><p>Attach relevant licences, training certificates, procedure logs or signed forms. PDF, JPG or PNG; up to 5 files, 5 MB each and 10 MB combined.</p>
+          <section><div className="pa-section-heading"><span>04</span><div><h3>Supporting evidence <span>Optional</span></h3><p>Give your reviewer the context to make an informed decision.</p></div></div><p>Attach relevant licences, training certificates, procedure logs or signed forms. PDF, JPG or PNG; up to 5 files, 5 MB each and 10 MB combined.</p>
             <label className="pa-upload">Choose supporting documents<input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" onChange={e => {
               const next = [...files, ...Array.from(e.target.files || [])]; e.target.value = '';
               if (next.length > 5 || next.some(f => f.size > 5 * 1024 * 1024 || !['application/pdf', 'image/jpeg', 'image/png'].includes(f.type)) || next.reduce((sum, f) => sum + f.size, 0) > 10 * 1024 * 1024) { setError('Choose PDF, JPG or PNG files within the stated limits.'); return; }
@@ -98,14 +99,15 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
         {step === 2 && <section><h3>Review your application</h3><p><strong>Clinician:</strong> {clinicianName}</p><p><strong>{form.applicationType} · {form.privilegeType} · {form.specialty}</strong></p><p>{form.reason}</p><ul>{procedures.map((p, i) => <li key={i}>{p.name} — {levels[p.level]}</li>)}</ul><p>Requested period: {form.requestedStartDate} to {form.expiryDate}</p><p>Approver: {approvers.find(p => p._id === form.assignedApprover)?.employeeName}</p><p>Documents: {files.map(f => f.name).join(', ') || 'No documents attached'}</p><p>Submission requests approval; it does not grant clinical privileges.</p><footer><button type="button" disabled={busy} onClick={() => setStep(1)}>Back to edit</button><button className="pa-primary" type="button" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : 'Submit application'}</button></footer></section>}
       </form>
     </>}
-    <section><h3>{reviewQueue ? 'Saved applications' : 'My submitted applications'}</h3>{loading ? <p>Loading applications…</p> : !rows.length && <p>No applications found.</p>}
+    {reviewQueue && <section><h3>Saved applications</h3>{loading ? <p>Loading applications…</p> : !rows.length && <p>No applications found.</p>}
       {rows.map(row => <article className="pa-application-card" key={row._id}><h4>{row.specialty}</h4><p>Clinician: {row.staffId?.employeeName || 'Not recorded'}</p><PrivilegeWorkflow application={{ ...row, requestedBy: row.requestedBy?.employeeName ? row.requestedBy : (row.requestedBy?._id || row.requestedBy) === user._id ? user : row.requestedBy, assignedApprover: approvers.find(person => person._id === (row.assignedApprover?._id || row.assignedApprover)) || row.assignedApprover }} /><details><summary>View application details</summary>
         <p>{row.applicationType || 'Application'} · {row.privilegeType}</p><p><strong>Reason:</strong> {row.reason || 'Not recorded in this older application'}</p><p><strong>Requested dates:</strong> {row.requestedStartDate?.slice(0, 10) || 'Not recorded'} to {row.expiryDate?.slice(0, 10)}</p><p><strong>Assigned approver:</strong> {row.assignedApprover?.employeeName || 'Not assigned'}</p>
         <ul>{row.procedures.map((p, i) => <li key={i}>{p.name} · {levels[p.level]}</li>)}</ul>
         <p><strong>Supporting documents:</strong> {!row.supportingDocuments?.length && 'None attached'}</p>{row.supportingDocuments?.map(d => <button type="button" key={d._id} onClick={() => download(row, d)}>{d.name}</button>)}
+        <ApprovalSignatures entries={row.approvalSignatures} />
         {row.reviewNotes && <p><strong>Reviewer notes:</strong> {row.reviewNotes}</p>}
-        {reviewQueue && reviewer && row.status === 'pending-approval' && row.staffId?._id !== user._id && (row.requestedBy?._id || row.requestedBy) !== user._id && (!row.assignedApprover || row.assignedApprover?._id === user._id) && <div><label>Review notes (required to reject)<textarea value={notes[row._id] || ''} onChange={e => setNotes({ ...notes, [row._id]: e.target.value })} /></label><footer><button type="button" disabled={busy} onClick={() => decide(row, 'reject')}>Reject application</button><button type="button" className="pa-primary" disabled={busy} onClick={() => decide(row, 'approve')}>Approve requested scope</button></footer></div>}
+        {reviewQueue && reviewer && row.status === 'pending-approval' && row.staffId?._id !== user._id && (row.requestedBy?._id || row.requestedBy) !== user._id && (!row.assignedApprover || row.assignedApprover?._id === user._id) && <div><ApprovalSignaturePreview /><label>Review notes (required to reject)<textarea value={notes[row._id] || ''} onChange={e => setNotes({ ...notes, [row._id]: e.target.value })} /></label><footer><button type="button" disabled={busy} onClick={() => decide(row, 'reject')}>Reject application</button><button type="button" className="pa-primary" disabled={busy} onClick={() => decide(row, 'approve')}>Approve requested scope</button></footer></div>}
       </details></article>)}
-    </section>
+    </section>}
   </div>;
 }

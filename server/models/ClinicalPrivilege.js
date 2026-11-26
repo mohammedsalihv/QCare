@@ -51,4 +51,5 @@ const clinicalPrivilegeSchema = new mongoose.Schema({
   optimisticConcurrency: true
 });
 
+clinicalPrivilegeSchema.plugin(require('../utils/approvalSignature').plugin);
 module.exports = mongoose.model('ClinicalPrivilege', clinicalPrivilegeSchema);

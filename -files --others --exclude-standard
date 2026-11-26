@@ -1,0 +1,51 @@
+warning: in the working copy of 'client/src/components/DashboardLayout.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/components/PrivilegeApplication.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/components/PrivilegeApplication.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/components/ProfileDrawer.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'client/src/pages/IncidentDetail.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/controllers/clinicalAuditWorkflow.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/controllers/cpController.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/controllers/incidentWorkflowController.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/controllers/kpiController.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/controllers/medicationController.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/controllers/qmsController.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/controllers/riskController.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/controllers/trainingController.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/ChangeRequest.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/ClinicalAudit.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/ClinicalPrivilege.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/ClinicalStaffLicense.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/Incident.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/KPIIndicator.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/MedicationError.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/Risk.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/models/TrainingRecord.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/routes/clinicalStaffLicenseRoutes.js', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'server/routes/userRoutes.js', LF will be replaced by CRLF the next time Git touches it
+ client/src/components/DashboardLayout.jsx        |  8 [32m+++[m[31m--[m
+ client/src/components/PrivilegeApplication.css   | 44 [32m++++++++++++++++++++++++[m
+ client/src/components/PrivilegeApplication.jsx   | 26 [32m+++++++[m[31m-------[m
+ client/src/components/ProfileDrawer.jsx          |  2 [32m++[m
+ client/src/pages/IncidentDetail.jsx              |  3 [32m+[m[31m-[m
+ server/controllers/clinicalAuditWorkflow.js      | 11 [32m++++[m[31m--[m
+ server/controllers/cpController.js               |  2 [32m++[m
+ server/controllers/incidentWorkflowController.js |  2 [32m++[m
+ server/controllers/kpiController.js              |  2 [32m++[m
+ server/controllers/medicationController.js       | 12 [32m++++[m[31m---[m
+ server/controllers/qmsController.js              |  2 [32m++[m
+ server/controllers/riskController.js             | 12 [32m++++[m[31m---[m
+ server/controllers/trainingController.js         | 10 [32m+++[m[31m---[m
+ server/middleware/authMiddleware.js              |  2 [32m+[m[31m-[m
+ server/models/ChangeRequest.js                   |  1 [32m+[m
+ server/models/ClinicalAudit.js                   |  1 [32m+[m
+ server/models/ClinicalPrivilege.js               |  1 [32m+[m
+ server/models/ClinicalStaffLicense.js            |  1 [32m+[m
+ server/models/Incident.js                        |  1 [32m+[m
+ server/models/KPIIndicator.js                    |  1 [32m+[m
+ server/models/MedicationError.js                 |  5 [32m+[m[31m--[m
+ server/models/Risk.js                            |  5 [32m+[m[31m--[m
+ server/models/TrainingRecord.js                  |  1 [32m+[m
+ server/models/users.js                           |  1 [32m+[m
+ server/routes/clinicalStaffLicenseRoutes.js      |  3 [32m+[m[31m-[m
+ server/routes/userRoutes.js                      | 12 [32m+++++++[m
+ 26 files changed, 133 insertions(+), 38 deletions(-)

@@ -28,6 +28,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    signature: { type: new mongoose.Schema({ image: String, version: String, hash: String, updatedAt: Date }, { _id: false }), select: false },
 
     email: {
       type: String,

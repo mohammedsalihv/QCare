@@ -1,3 +1,4 @@
+const { appendSignature } = require('../utils/approvalSignature');
 const Risk = require('../models/Risk');
 const ExcelJS = require('exceljs');
 
@@ -75,7 +76,7 @@ exports.logReview = async (req, res) => {
       updatedScore: updatedLikelihood * updatedImpact
     };
 
-    risk.reviews.push(review);
+    risk.reviews.push(review); appendSignature(risk, req.user, 'Risk review recorded');
     risk.likelihood = updatedLikelihood;
     risk.impact = updatedImpact;
     // Pre-save hook will update score/level
@@ -89,10 +90,11 @@ exports.logReview = async (req, res) => {
 exports.closeRisk = async (req, res) => {
   try {
     const { closureReason } = req.body;
-    const risk = await Risk.findByIdAndUpdate(req.params.id, {
-      status: 'closed',
-      acceptanceReason: closureReason // Reusing field for closure notes
-    }, { new: true });
+    const risk = await Risk.findById(req.params.id);
+    if (!risk) return res.status(404).json({ message: 'Risk not found.' });
+    if (risk.status === 'closed') return res.status(409).json({ message: 'Risk is already closed.' });
+    risk.status = 'closed'; risk.acceptanceReason = closureReason;
+    appendSignature(risk, req.user, 'Risk closed'); await risk.save();
     res.json(risk);
   } catch (error) {
     res.status(400).json({ message: error.message });

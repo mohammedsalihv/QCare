@@ -1,3 +1,4 @@
+const { appendSignature } = require('../utils/approvalSignature');
 const CompetencyFramework = require('../models/CompetencyFramework');
 const TrainingRecord = require('../models/TrainingRecord');
 const TrainingPlan = require('../models/TrainingPlan');
@@ -76,10 +77,11 @@ exports.getRecords = async (req, res) => {
 
 exports.verifyRecord = async (req, res) => {
   try {
-    const record = await TrainingRecord.findByIdAndUpdate(req.params.id, {
-      verifiedByQM: true,
-      verifiedAt: new Date()
-    }, { new: true });
+    const record = await TrainingRecord.findById(req.params.id);
+    if (!record) return res.status(404).json({ message: 'Training record not found.' });
+    if (record.verifiedByQM) return res.status(409).json({ message: 'Training is already verified.' });
+    record.verifiedByQM = true; record.verifiedAt = new Date();
+    appendSignature(record, req.user, 'Training record verified'); await record.save();
     res.json(record);
   } catch (error) {
     res.status(400).json({ message: error.message });

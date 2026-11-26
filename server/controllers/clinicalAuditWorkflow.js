@@ -1,3 +1,4 @@
+const { appendSignature } = require('../utils/approvalSignature');
 const { normalizeRole } = require('../utils/roles');
 const event = require('../utils/workflowNotifications');
 const auditEvent = (req, audit, status, reason = '', participants = []) => event({ module: 'Audit assessment', recordId: audit._id, title: audit.auditTitle, status, reason, actor: req.user, requester: audit.submittedBy || audit.scheduleRequestedBy, participants, actionLink: '/dashboard/audit', recipientRoles: ['qualitymanager'] });
@@ -91,9 +92,11 @@ async function scheduleValues(body, existing = null) {
 }
 exports.scheduleAudit = wrap(async (req, res) => {
   const direct = directSchedule(req.user), at = new Date();
-  const audit = await ClinicalAudit.create({ ...await scheduleValues(req.body), status: direct ? 'scheduled' : 'pending-approval', scheduleRequestedBy: req.user._id, scheduleRequestedAt: at,
+  const audit = new ClinicalAudit({ ...await scheduleValues(req.body), status: direct ? 'scheduled' : 'pending-approval', scheduleRequestedBy: req.user._id, scheduleRequestedAt: at,
     ...(direct ? { scheduleApprovedBy: req.user._id, scheduleApprovedAt: at, scheduleApprovalComment: 'Published directly by Quality Manager.' } : {}),
     history: [{ event: 'schedule-requested', actor: req.user._id, at, detail: direct ? 'Scheduled by Quality Manager.' : 'Awaiting QM approval before calendar publication.' }, ...(direct ? [{ event: 'schedule-approved', actor: req.user._id, at, detail: 'Published directly by Quality Manager.' }] : [])] });
+  if (direct) appendSignature(audit, req.user, 'Audit schedule approved');
+  await audit.save();
   if (direct) await auditNotifications.resolve(audit, 'approved', req.user);
   else await auditNotifications.requestApproval(audit).catch(error => console.error('Audit notification:', error.message));
   res.status(201).json(audit);
@@ -114,7 +117,7 @@ exports.updateScheduledAudit = wrap(async (req, res) => {
   audit.scheduleApprovedBy = undefined; audit.scheduleApprovedAt = undefined; audit.scheduleApprovalComment = undefined;
   if (direct) { audit.scheduleApprovedBy = req.user._id; audit.scheduleApprovedAt = new Date(); audit.scheduleApprovalComment = 'Updated and published directly by Quality Manager.'; }
   record(audit, req, 'schedule-updated', direct ? 'Updated and published directly by Quality Manager.' : 'Updated schedule submitted for QM approval; removed from the calendar until approved.');
-  if (direct) record(audit, req, 'schedule-approved', audit.scheduleApprovalComment);
+  if (direct) { record(audit, req, 'schedule-approved', audit.scheduleApprovalComment); appendSignature(audit, req.user, 'Audit schedule approved'); }
   // Optimistic concurrency prevents overwriting a simultaneous start, edit or deletion.
   await audit.save();
   if (direct) await auditNotifications.resolve(audit, 'approved', req.user);
@@ -136,6 +139,7 @@ exports.approveSchedule = wrap(async (req, res) => {
    record(audit, req, 'schedule-rejected', audit.scheduleRejectionReason); await audit.save();
    await auditNotifications.resolve(audit, 'rejected', req.user); return res.json(await load(req));
   }
+  appendSignature(audit, req.user, 'Audit schedule approved');
   audit.status = 'scheduled'; audit.scheduleApprovedBy = req.user._id; audit.scheduleApprovedAt = new Date();
   audit.scheduleApprovalComment = req.body.comment?.trim() || '';
   record(audit, req, 'schedule-approved', 'QM approved the proposed dates and times for calendar publication.' + (audit.scheduleApprovalComment ? ' ' + audit.scheduleApprovalComment : ''));
@@ -226,6 +230,7 @@ exports.reviewAudit = wrap(async (req, res) => {
   if (decision === 'return' && !comment?.trim()) fail('Explain the changes required.');
   audit.reviewComment = comment?.trim() || ''; audit.reviewedBy = req.user._id; audit.reviewedAt = new Date();
   audit.status = decision === 'approve' ? 'completed' : 'in-progress';
+  appendSignature(audit, req.user, decision === 'approve' ? 'Clinical audit approved' : 'Clinical audit returned');
   record(audit, req, decision === 'approve' ? 'approved' : 'returned', audit.reviewComment);
   await audit.save(); await auditEvent(req, audit, decision === 'approve' ? 'Approved' : 'Returned for changes', audit.reviewComment); res.json(await load(req));
 });
@@ -253,7 +258,7 @@ exports.updateAction = wrap(async (req, res) => {
   }
   if (action.status === 'pending-verification') {
     if (!isManager(req.user) || same(action.owner, req.user._id)) fail('A quality manager other than the action owner must verify this action.', 403);
-    if (status === 'completed') { action.verifiedBy = req.user._id; action.verifiedAt = new Date(); }
+    if (status === 'completed') { action.verifiedBy = req.user._id; action.verifiedAt = new Date(); appendSignature(audit, req.user, 'Audit action verified: ' + action.actionText); }
   }
   action.status = status; record(audit, req, 'action-updated', `${action._id}: ${status}`); await audit.save(); await auditEvent(req, audit, 'Action ' + status, action.actionText, [action.owner]); res.json(await load(req));
 });

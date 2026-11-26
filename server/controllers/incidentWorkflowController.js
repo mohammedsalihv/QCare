@@ -1,3 +1,4 @@
+const { appendSignature } = require('../utils/approvalSignature');
 const mongoose = require('mongoose');
 const Incident = require('../models/Incident');
 const Notification = require('../models/Notification');
@@ -62,6 +63,7 @@ async function command(req, res) {
   try {
     const row = await load(req);
     await applyCommand(row, req.user, req.body);
+    if (['accept', 'approvePlan', 'close', 'return', 'reject'].includes(req.body.command)) appendSignature(row, req.user, ({accept:'Incident accepted',approvePlan:'Action plan approved',close:'Incident closure approved',return:'Closure returned',reject:'Incident rejected'})[req.body.command]);
     await row.save();
     // Delivery is best effort and must never turn a saved mutation into a retryable failure.
     try {

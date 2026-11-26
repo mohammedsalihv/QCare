@@ -1,3 +1,4 @@
+const { appendSignature } = require('../utils/approvalSignature');
 const event = require('../utils/workflowNotifications');
 const notifyKPI = (req, report, status, reason = '') => event({ module: 'KPI report', recordId: report._id, title: report.indicatorName || report.indicatorCode, status, reason, actor: req.user, requester: report.submittedBy || report.createdBy, actionLink: '/dashboard/kpi' });
 const KPIIndicator = require('../models/KPIIndicator');
@@ -311,6 +312,7 @@ exports.approveIndicator = async (req, res) => {
     kpi.approvedDate = new Date();
     kpi.rejectionReason = undefined;
 
+    appendSignature(kpi, req.user, 'KPI report approved');
     const updated = await kpi.save(); await notifyKPI(req, updated, 'Approved');
     res.json(updated);
   } catch (error) {

@@ -1,3 +1,4 @@
+import SignatureProfile from './SignatureProfile';
 import React from 'react';
 import { 
   X, 
@@ -187,6 +188,7 @@ const ProfileDrawer = ({ isOpen, onClose, user = { name: 'User', id: 'N/A', dept
           </div>
 
           {/* Details Section */}
+          {isOpen && <div className="px-8"><SignatureProfile /></div>}
           <div className="px-8 pb-8 space-y-6">
             <div className="space-y-4">
                <h4 className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal flex items-center gap-2">

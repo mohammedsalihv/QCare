@@ -124,4 +124,5 @@ clinicalAuditSchema.pre(/^find/, function () { this.where({ deletedAt: null }); 
 clinicalAuditSchema.pre('countDocuments', function () { this.where({ deletedAt: null }); });
 clinicalAuditSchema.pre('aggregate', function () { this.pipeline().unshift({ $match: { deletedAt: null } }); });
 
+clinicalAuditSchema.plugin(require('../utils/approvalSignature').plugin);
 module.exports = mongoose.model('ClinicalAudit', clinicalAuditSchema);

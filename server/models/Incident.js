@@ -126,4 +126,5 @@ incidentSchema.index({ secondaryResponsible: 1 });
 incidentSchema.index({ primaryResponsible: 1 });
 incidentSchema.index({ 'opinions.recipient': 1 });
 
+incidentSchema.plugin(require('../utils/approvalSignature').plugin);
 module.exports = mongoose.model("Incident", incidentSchema);

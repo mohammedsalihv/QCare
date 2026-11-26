@@ -1,3 +1,4 @@
+const { appendSignature } = require('../utils/approvalSignature');
 const event = require('../utils/workflowNotifications');
 const notifyPrivilege = (req, privilege) => event({module:'Clinical privileges', recordId:privilege._id, title:privilege.specialty + ' privileges', status:privilege.status, actor:req.user, requester:privilege.requestedBy || privilege.staffId, participants:[privilege.staffId, privilege.assignedApprover], reason:privilege.reviewNotes || '', actionLink:'/dashboard/clinical-privileges?tab=reviews', recipientRoles:[]});
 const ClinicalPrivilege = require('../models/ClinicalPrivilege');
@@ -44,6 +45,7 @@ exports.approvePrivileges = async (req, res) => {
     privilege.status = decision === 'approve' ? 'approved' : 'rejected';
     privilege.reviewedBy = req.user._id; privilege.reviewedAt = new Date();
     privilege.approvedBy = decision === 'approve' ? req.user._id : undefined; privilege.approvalDate = decision === 'approve' ? new Date() : undefined; privilege.reviewNotes = req.body.reviewNotes || '';
+    appendSignature(privilege, req.user, decision === 'approve' ? 'Clinical privileges approved' : 'Clinical privileges rejected');
     privilege.procedures.forEach(p => { p.approved = decision === 'approve'; });
     privilege.auditHistory.push(auditEntry(req.user, privilege, privilege.status, previousStatus));
     await privilege.save(); await notifyPrivilege(req, privilege).catch(error => console.error('Privilege notification failed:', error.message));

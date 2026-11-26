@@ -209,4 +209,5 @@ kpiIndicatorSchema.pre('save', function() {
   Object.assign(this, assessMeasurement(this));
 });
 
+kpiIndicatorSchema.plugin(require('../utils/approvalSignature').plugin);
 module.exports = mongoose.model('KPIIndicator', kpiIndicatorSchema);
