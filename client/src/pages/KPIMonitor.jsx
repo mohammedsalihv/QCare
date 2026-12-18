@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import TableToolbar from '../components/TableToolbar';
 import { useNotification } from '../components/NotificationContext';
 import CompactSearch from './../components/CompactSearch';
@@ -300,9 +301,7 @@ const KPIMonitor = () => {
                           </div>
                       </td>
                       <td className="px-6 py-4">
-                          <span className={`px-2.5 py-1 rounded-full text-[12px] font-medium tracking-normal border ${getStatusBg(kpi.status)}`}>
-                             {kpi.status}
-                          </span>
+                          <StatusBadge value={kpi.status} />
                       </td>
                       <td className="px-6 py-4 text-right pr-8">
                          <div className="flex items-center justify-end gap-2.5">

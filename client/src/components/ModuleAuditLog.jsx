@@ -1,3 +1,4 @@
+import { StatusBadge } from './Indicators';
 import { useEffect, useState } from 'react';
 import { canViewAudit } from '../utils/auditNavigation';
 import { Link } from 'react-router-dom';
@@ -38,7 +39,7 @@ export default function ModuleAuditLog({ moduleKey, embedded = false, backPath }
         {loading ? <tr><td colSpan={5}>Loading audit records…</td></tr> : error ? null : !result.rows.length ? <tr><td colSpan={5}>No server audit events match these filters. New actions are captured from this update onward.</td></tr> : result.rows.map(row => <tr key={row._id}>
           <td>{new Date(row.timestamp).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' })}<small>{row.module}</small></td>
           <td><strong>{row.actorName || (row.outcome === 'Pending' ? 'Awaiting completion' : 'Unauthenticated / unknown')}</strong><small>{row.actorEmployeeId || '—'} · {row.actorRole || '—'}</small></td>
-          <td><strong>{row.activity || row.action}</strong><small>{row.outcome} · HTTP {row.statusCode || '—'}</small><small>{row.method} {row.path}</small></td>
+          <td><strong>{row.activity || row.action}</strong><small><StatusBadge value={row.outcome} /> · HTTP {row.statusCode || '—'}</small><small>{row.method} {row.path}</small></td>
           <td><strong>{row.ipAddress || 'Not recorded'}</strong><small>{row.ipSource === 'trusted-proxy' ? 'Forwarded client address' : 'Network source · may be NAT'}</small><small>{row.browser || 'Unknown'} · {row.operatingSystem || 'Unknown'}</small><small>{row.deviceType || 'Not recorded'}</small></td>
           <td><details><summary>View audit details</summary><dl className="iw-audit-changes"><dt>Request ID</dt><dd>{row.requestId}</dd><dt>Record ID</dt><dd>{row.recordId || 'Not available'}</dd><dt>Duration</dt><dd>{row.durationMs ?? '—'} ms</dd><dt>Browser user agent</dt><dd>{row.userAgent || 'Not supplied'}</dd><dt>IP source</dt><dd>{row.ipSource === 'trusted-proxy' ? 'Forwarded by a configured trusted proxy' : 'Direct connection source; may be a firewall/NAT address'}</dd><dt>Connecting peer</dt><dd>{row.peerIpAddress || row.ipAddress || 'Not recorded'}</dd><dt>Submitted fields</dt><dd>{row.details?.submittedFields?.join(', ') || 'None'}</dd><dd>Submitted fields do not prove every value changed. Passwords, tokens and file contents are excluded.</dd>{!!row.details?.uploadedFiles?.length && <><dt>Files supplied</dt><dd>{row.details.uploadedFiles.map(file => `${file.mime || 'Unknown type'} (${file.size || 0} bytes)`).join(', ')}</dd></>}</dl></details></td>
         </tr>)}

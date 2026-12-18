@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import Table from '../components/Table.jsx';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -178,12 +179,7 @@ const ClinicalAuditCenter = () => {
                            </span>
                         </td>
                         <td className="p-6">
-                           <span className={`px-3 py-1 text-[12px] font-semibold rounded-full normal-case tracking-normal ${
-                             audit.status === 'completed' ? 'bg-emerald-100 text-emerald-700' :
-                             audit.status === 'in-progress' ? 'bg-slate-100 text-slate-800' : 'bg-slate-100 text-slate-800 font-semibold'
-                           }`}>
-                             {audit.status}
-                           </span>
+                           <StatusBadge value={audit.status} />
                         </td>
                         <td className="p-6 text-right">
                            <div className="flex justify-end gap-3">

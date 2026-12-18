@@ -1,0 +1,37 @@
+{
+  "success": {
+    "ink": "#086349",
+    "background": "#e5f7ee",
+    "values": "approved|healthy|completed|active|closed|resolved|verified|compliant|success|successful|on track|published|valid|passed|low|no harm|met|enabled|acknowledged|effective|granted|complete|normal|done|available|achieved|current|action taken|on target|implemented|mitigated|closure approved|action completed|action plan approved|acknowledged by staff|passed assessment|renewed"
+  },
+  "danger": {
+    "ink": "#aa2036",
+    "background": "#fff0f2",
+    "values": "expired|overdue|rejected|denied|failed|failure|breached|out of calibration|critical|severe|extreme|very high|severe harm|death|major|non compliant|schedule rejected|not met|error|unsuccessful|missing|required|not achieved|revoked|blocked|interrupted|not attempted|not compliant|confirmed|suspended|blacklisted|below target performance|off track|incident deleted"
+  },
+  "warning": {
+    "ink": "#854700",
+    "background": "#fff4d8",
+    "values": "pending|awaiting approval|pending approval|pending verification|awaiting verification|awaiting triage|awaiting qm approval|needs clarification|reopened|at risk|expiring soon|partial|partially compliant|under repair|medium|moderate|moderate harm|pending hod approval|pending submission|due soon|returned|decision pending|action required|awaiting response|minor|mild|minor harm|mild harm|due|expiring|partially met|suspected|near target|pending validation|warning|clarification requested|returned for further work|low harm"
+  },
+  "urgent": {
+    "ink": "#a6370b",
+    "background": "#ffeddf",
+    "values": "high|urgent|significant|serious|major harm"
+  },
+  "info": {
+    "ink": "#16559b",
+    "background": "#e9f3ff",
+    "values": "in progress|investigating|investigation|accepted|open|scheduled|action in progress|actions in progress|assigned|submitted|reported|running|processing|under investigation|new|in process|ongoing|planned|received|pending investigation|initiated|started|contained|identified|transferred|report edited|assignment changed|investigation started|investigation updated|action added|action updated|opinion submitted|evidence uploaded|master assignments applied"
+  },
+  "review": {
+    "ink": "#654098",
+    "background": "#f3edff",
+    "values": "under review|in review|pending review|awaiting review|escalated|closure review|awaiting closure review|resolved — review required|review required|pending committee review|pending closure"
+  },
+  "neutral": {
+    "ink": "#48596b",
+    "background": "#edf1f5",
+    "values": "draft|inactive|cancelled|canceled|duplicate|not assessed|not applicable|disabled|idle|archived"
+  }
+}

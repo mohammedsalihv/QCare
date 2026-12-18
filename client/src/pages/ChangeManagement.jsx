@@ -1,3 +1,4 @@
+import { StatusBadge, PriorityBadge } from '../components/Indicators';
 import Select from '../components/Select.jsx';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -192,16 +193,9 @@ const ChangeManagement = () => {
                     <div className="flex justify-between items-start mb-4">
                       <div>
                         <span className="text-[12px] font-semibold text-teal-600 bg-teal-50 px-3 py-1.5 rounded-lg normal-case tracking-normal">{req.changeId}</span>
-                        <span className={`ml-2 text-[12px] font-semibold px-3 py-1.5 rounded-lg normal-case tracking-normal ${
-                          req.priority === 'Critical' ? 'bg-rose-50 text-rose-600' :
-                          req.priority === 'High' ? 'bg-orange-50 text-orange-600' : 'bg-slate-50 text-slate-800 font-semibold'
-                        }`}>{req.priority} Priority</span>
+                        <PriorityBadge value={req.priority} />
                       </div>
-                      <span className={`text-[12px] font-semibold normal-case tracking-normal px-3 py-1.5 rounded-full ${
-                        req.status === 'Implemented' ? 'bg-indigo-50 text-indigo-600' :
-                        req.status === 'Approved' ? 'bg-teal-50 text-teal-600' :
-                        req.status === 'Rejected' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600'
-                      }`}>{req.status}</span>
+                      <StatusBadge value={req.status} />
                     </div>
 
                     <h4 className="text-lg font-semibold text-slate-800 normal-case tracking-tight mb-2">{req.title}</h4>

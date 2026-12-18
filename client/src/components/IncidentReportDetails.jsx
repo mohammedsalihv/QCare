@@ -1,3 +1,4 @@
+import { StatusBadge, RiskBadge } from './Indicators';
 import axios from 'axios';
 import { useState } from 'react';
 import { MapPin, Users, FileText, Paperclip, Download, Clock, ShieldCheck } from 'lucide-react';
@@ -34,8 +35,8 @@ export default function IncidentReportDetails({ incident, attachmentsOnly = fals
   </section>;
   if (attachmentsOnly) return evidence;
   return <article className="id-report" aria-label="Incident report details">
-    <header className="id-report-header"><div><span className="id-eyebrow">INCIDENT REPORT</span><h2>{incident.incidentId}</h2><p>{incident.title}</p></div><span className={'iw-status-pill iw-tone-' + status.tone}>{status.label}</span></header>
-    <dl className="id-highlights">{[['Incident type', incident.category], ['Initial severity', incident.severity], ['Harm level', incident.harmLevel]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || 'Not supplied'}</dd></div>)}</dl>
+    <header className="id-report-header"><div><span className="id-eyebrow">INCIDENT REPORT</span><h2>{incident.incidentId}</h2><p>{incident.title}</p></div><StatusBadge value={status.label}>{status.label}</StatusBadge></header>
+    <dl className="id-highlights">{[['Incident type', incident.category], ['Initial severity', incident.severity], ['Harm level', incident.harmLevel]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{label === 'Incident type' || !value ? value || 'Not supplied' : <RiskBadge value={value} />}</dd></div>)}</dl>
     <div className="id-columns">
       <div className="id-story"><section><div className="id-section-title"><FileText size={17} aria-hidden="true"/><h3>Incident & immediate response</h3></div><Narrative title="What happened" value={incident.description}/><Narrative title="Immediate actions" value={incident.immediateActions}/></section>
         <section><div className="id-section-title"><Users size={17} aria-hidden="true"/><h3>Concerned department & response team</h3></div><Facts rows={[

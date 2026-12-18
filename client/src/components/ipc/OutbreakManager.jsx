@@ -1,16 +1,8 @@
+import { StatusBadge } from '../Indicators';
 import React from 'react';
 import { Plus, ShieldAlert, Users, Calendar, AlertCircle, CheckCircle2, ChevronRight, Bell } from 'lucide-react';
 
 const OutbreakManager = ({ outbreaks, onSelect }) => {
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'suspected': return 'bg-amber-100 text-amber-600';
-      case 'confirmed': return 'bg-rose-100 text-rose-600';
-      case 'contained': return 'bg-slate-100 text-[#040404]';
-      case 'closed': return 'bg-emerald-100 text-emerald-600';
-      default: return 'bg-slate-100 text-black font-bold';
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -18,9 +10,7 @@ const OutbreakManager = ({ outbreaks, onSelect }) => {
         {outbreaks?.map((ob) => (
           <div key={ob._id} className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden group hover:shadow-xl transition-all duration-500">
              <div className="p-8 border-b border-slate-50 bg-slate-50/50 flex justify-between items-center">
-                <div className={`px-4 py-1 rounded-full text-[12px] font-semibold normal-case tracking-normal ${getStatusBadge(ob.status)}`}>
-                   {ob.status}
-                </div>
+                <StatusBadge value={ob.status} />
                 <span className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">{ob.alertRef}</span>
              </div>
              

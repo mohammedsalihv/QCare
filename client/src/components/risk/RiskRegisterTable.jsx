@@ -1,21 +1,9 @@
+import { StatusBadge, RiskBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React from 'react';
 import { Eye, Edit3, AlertCircle, ShieldCheck, ChevronRight } from 'lucide-react';
 
 const RiskRegisterTable = ({ risks, onView, onEdit }) => {
-  const getLevelBadge = (level) => {
-    const styles = {
-      critical: 'bg-rose-100 text-rose-700 border-rose-200',
-      high: 'bg-orange-100 text-orange-700 border-orange-200',
-      medium: 'bg-amber-100 text-amber-700 border-amber-200',
-      low: 'bg-emerald-100 text-emerald-700 border-emerald-200'
-    };
-    return (
-      <span className={`px-2.5 py-1 text-[12px] font-semibold normal-case rounded-lg border ${styles[level] || styles.low}`}>
-        {level}
-      </span>
-    );
-  };
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
@@ -49,13 +37,13 @@ const RiskRegisterTable = ({ risks, onView, onEdit }) => {
                 <td className="p-6 text-center">
                    <div className="flex flex-col items-center gap-1">
                       <span className="text-[13px] font-semibold text-slate-800">{risk.riskScore}</span>
-                      {getLevelBadge(risk.riskLevel)}
+                      <RiskBadge value={risk.riskLevel} />
                    </div>
                 </td>
                 <td className="p-6 text-center">
                    <div className="flex flex-col items-center gap-1 opacity-60 group-hover:opacity-100 transition-opacity">
                       <span className="text-[13px] font-semibold text-slate-800">{risk.residualScore || '-'}</span>
-                      {risk.residualLevel ? getLevelBadge(risk.residualLevel) : <span className="text-[12px] text-slate-800 font-semibold">N/A</span>}
+                      {risk.residualLevel ? <RiskBadge value={risk.residualLevel} /> : <span className="text-[12px] text-slate-800 font-semibold">N/A</span>}
                    </div>
                 </td>
                 <td className="p-6">
@@ -71,7 +59,7 @@ const RiskRegisterTable = ({ risks, onView, onEdit }) => {
                       <span className={`text-[13px] font-semibold ${risk.status === 'overdue' ? 'text-rose-600' : 'text-slate-800 font-semibold'}`}>
                          {risk.reviewDate ? new Date(risk.reviewDate).toLocaleDateString() : 'Not Set'}
                       </span>
-                      <span className="text-[12px] font-semibold normal-case text-slate-800 mt-1">{risk.status}</span>
+                      <StatusBadge value={risk.status} />
                    </div>
                 </td>
                 <td className="p-6 text-right">

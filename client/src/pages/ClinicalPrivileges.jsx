@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import { auditModuleFor } from '../utils/auditNavigation';
 import ModuleAuditLog from '../components/ModuleAuditLog';
 import PrivilegeApplication from '../components/PrivilegeApplication';
@@ -457,10 +458,7 @@ const ClinicalPrivileges = () => {
                       <td className="p-3 font-semibold text-slate-600">{res.approvedCount} approved</td>
                       <td className="p-3 text-slate-500">{res.expiry}</td>
                       <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[12px] font-semibold normal-case tracking-normal ${
-                          res.status === 'Active' ? 'bg-emerald-50 text-emerald-700' :
-                          res.status === 'Expiring Soon' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'
-                        }`}>{res.status}</span>
+                        <StatusBadge value={res.status} />
                       </td>
                       <td className="p-3">
                         <button className="text-[var(--color-primary)] font-semibold hover:underline">View Registry</button>
@@ -524,10 +522,7 @@ const ClinicalPrivileges = () => {
                   doc.status === 'Warning' ? 'bg-amber-50/50 border-amber-200' : 'bg-emerald-50/50 border-emerald-200'
                 }`}>
                   <div>
-                    <span className={`px-2 py-0.5 rounded-full text-[12px] font-semibold normal-case tracking-normal ${
-                      doc.status === 'Critical' ? 'bg-red-100 text-red-700' :
-                      doc.status === 'Warning' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'
-                    }`}>{doc.status}</span>
+                    <StatusBadge value={doc.status} />
                     <h4 className="text-[13px] font-semibold text-slate-850 normal-case tracking-normal mt-3">{doc.doctor}</h4>
                     <p className="text-[12px] text-slate-500 font-semibold normal-case tracking-normal mt-1">{doc.docName}</p>
                   </div>

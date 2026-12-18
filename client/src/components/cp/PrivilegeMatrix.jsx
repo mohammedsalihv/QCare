@@ -1,16 +1,9 @@
+import { StatusBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React from 'react';
 import { ShieldCheck, Calendar, User, ChevronRight } from 'lucide-react';
 
 const PrivilegeMatrix = ({ privileges }) => {
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'approved': return 'bg-emerald-100 text-emerald-600 border-emerald-200';
-      case 'pending-approval': return 'bg-amber-100 text-amber-600 border-amber-200';
-      case 'expired': return 'bg-rose-100 text-rose-600 border-rose-200';
-      default: return 'bg-slate-100 text-black font-bold border-slate-200';
-    }
-  };
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
@@ -61,9 +54,7 @@ const PrivilegeMatrix = ({ privileges }) => {
                  </div>
               </td>
               <td className="p-6">
-                 <span className={`px-4 py-1.5 rounded-full text-[12px] font-semibold normal-case tracking-normal border ${getStatusBadge(priv.status)}`}>
-                    {priv.status}
-                 </span>
+                 <StatusBadge value={priv.status} />
               </td>
               <td className="p-6">
                  <button className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl hover:bg-primary transition-all opacity-0 group-hover:opacity-100">

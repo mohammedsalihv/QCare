@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import Select from '../components/Select.jsx';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -204,10 +205,7 @@ const SupplierManagement = () => {
                   <div>
                     <div className="flex justify-between items-start mb-6">
                       <span className="text-[12px] font-semibold text-slate-800 bg-slate-100 px-3 py-1.5 rounded-lg normal-case tracking-normal">{supplier.category}</span>
-                      <span className={`text-[12px] font-semibold normal-case tracking-normal px-3 py-1 rounded-full ${
-                        supplier.status === 'Approved' ? 'bg-teal-50 text-teal-600' :
-                        supplier.status === 'Blacklisted' ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-600'
-                      }`}>{supplier.status}</span>
+                      <StatusBadge value={supplier.status} />
                     </div>
 
                     <h4 className="text-lg font-semibold text-slate-800 normal-case tracking-tight mb-2">{supplier.name}</h4>

@@ -1,3 +1,4 @@
+import { StatusBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React from 'react';
 import { Edit2, Send, CheckCircle2, Clock } from 'lucide-react';
@@ -5,18 +6,6 @@ import { Edit2, Send, CheckCircle2, Clock } from 'lucide-react';
 const KPITable = ({ kpis, onEdit, onSubmit, userRole }) => {
   const isQualityManager = userRole === 'QualityManager' || userRole === 'SuperAdmin';
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'on-track':
-        return <span className="px-2 py-1 bg-emerald-100 text-emerald-700 text-[13px] font-semibold rounded-full normal-case">On Track</span>;
-      case 'at-risk':
-        return <span className="px-2 py-1 bg-amber-100 text-amber-700 text-[13px] font-semibold rounded-full normal-case">At Risk</span>;
-      case 'breached':
-        return <span className="px-2 py-1 bg-red-100 text-red-700 text-[13px] font-semibold rounded-full normal-case">Breached</span>;
-      default:
-        return <span className="px-2 py-1 bg-slate-100 text-slate-800 font-semibold text-[13px] rounded-full normal-case">{status}</span>;
-    }
-  };
 
   return (
     <div className="overflow-x-auto bg-white rounded-2xl shadow-sm border border-slate-100 ">
@@ -56,7 +45,7 @@ const KPITable = ({ kpis, onEdit, onSubmit, userRole }) => {
                   {kpi.calculatedValue === null ? 'No data' : `${kpi.calculatedValue}${kpi.unit === 'days' ? ' days' : kpi.unit || '%'}`}
                 </span>
               </td>
-              <td className="p-4">{getStatusBadge(kpi.status)}</td>
+              <td className="p-4"><StatusBadge value={kpi.status} /></td>
               <td className="p-4 text-center">
                 {kpi.submittedToDOH ? (
                   <CheckCircle2 className="w-5 h-5 text-emerald-500 mx-auto" />

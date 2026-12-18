@@ -1,3 +1,4 @@
+import { StatusBadge } from '../Indicators';
 import React from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Pill, AlertCircle, ShieldAlert, Activity, FileText } from 'lucide-react';
@@ -14,7 +15,7 @@ const MedicationSafetyDashboard = ({ stats }) => {
     { label: 'Total Med Errors', value: stats?.types?.reduce((a, b) => a + b.count, 0) || 0, icon: Pill, color: 'text-[#040404]', bg: 'bg-slate-100' },
     { label: 'Near Miss Cases', value: stats?.types?.find(t => t._id === 'near-miss')?.count || 0, icon: Activity, color: 'text-amber-600', bg: 'bg-amber-50' },
     { label: 'Harmful Events', value: stats?.harmLevels?.filter(h => h._id !== 'none').reduce((a, b) => a + b.count, 0) || 0, icon: AlertCircle, color: 'text-rose-600', bg: 'bg-rose-50' },
-    { label: 'Pending Reviews', value: stats?.recent?.filter(r => r.status === 'open').length || 0, icon: FileText, color: 'text-black font-bold', bg: 'bg-slate-50' },
+    { label: 'Pending Reviews', value: stats?.recent?.filter(r => r.status === 'open').length || 0, icon: FileText, color: 'text-amber-800', bg: 'bg-amber-50' },
   ];
 
   return (
@@ -69,9 +70,7 @@ const MedicationSafetyDashboard = ({ stats }) => {
                          <p className="text-[12px] font-semibold text-slate-800 normal-case">{error.errorType?.replace('-', ' ')} • {error.errorRef}</p>
                       </div>
                    </div>
-                   <span className={`text-[12px] font-semibold normal-case px-2 py-1 rounded-md ${error.status === 'open' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
-                      {error.status}
-                   </span>
+                   <StatusBadge value={error.status} />
                 </div>
               ))}
               {(!stats?.recent || stats.recent.length === 0) && (

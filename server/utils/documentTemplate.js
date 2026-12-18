@@ -1,3 +1,4 @@
+const { statusColor } = require('./statusTone');
 const PDFDocument = require('pdfkit');
 module.exports = function documentTemplate(content, version, published = false, downloadedBy = '') {
   return new Promise((resolve, reject) => {
@@ -7,9 +8,9 @@ module.exports = function documentTemplate(content, version, published = false, 
     pdf.moveDown().fillColor('#183c43').fontSize(22).text(content.name);
     pdf.moveDown().fontSize(11).text(`${content.type} | ${content.ref} | Version ${version}`);
     pdf.text(`Department: ${content.department}`);
-    pdf.text(published ? 'Published version' : 'DRAFT - NOT APPROVED FOR USE');
+    pdf.fillColor(statusColor(published ? 'published' : 'pending')).text(published ? 'Published version' : 'DRAFT - NOT APPROVED FOR USE');
     const date = value => new Date(value).toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai' });
-    pdf.text(`Effective: ${date(content.revisedDate)} | Review due: ${date(content.nextRevDate)}`);
+    pdf.fillColor('#183c43').text(`Effective: ${date(content.revisedDate)} | Review due: ${date(content.nextRevDate)}`);
     if (content.expiryDate) pdf.text(`Expires: ${date(content.expiryDate)}`);
     pdf.moveDown().fontSize(12).text(content.description || '');
     pdf.moveDown().fontSize(11).fillColor('#263f46').text(content.generatedText || '', { lineGap: 5 });

@@ -297,7 +297,7 @@ const UserManagement = () => {
   const statusOptions = [
     { value: 'active', label: 'Active', color: 'text-emerald-600', bg: 'bg-emerald-50', dot: 'bg-emerald-500', icon: CheckCircle2 },
     { value: 'blocked', label: 'Blocked', color: 'text-rose-500', bg: 'bg-rose-50', dot: 'bg-rose-400', icon: Ban },
-    { value: 'inactive', label: 'Inactive', color: 'text-black font-bold', bg: 'bg-slate-50', dot: 'bg-slate-300', icon: UserX },
+    { value: 'inactive', label: 'Inactive', color: 'text-slate-700', bg: 'bg-slate-100', dot: 'bg-slate-500', icon: UserX },
   ];
 
   const getStatusMeta = (user) => {

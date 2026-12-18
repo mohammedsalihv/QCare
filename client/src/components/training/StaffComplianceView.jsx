@@ -1,3 +1,4 @@
+import { StatusBadge } from '../Indicators';
 import React from 'react';
 import { CheckCircle2, AlertCircle, XCircle, Clock } from 'lucide-react';
 
@@ -45,9 +46,7 @@ const StaffComplianceView = ({ compliance }) => {
                       </p>
                    </div>
                    <div className="w-24 text-right">
-                      <span className={`px-3 py-1 rounded-full text-[12px] font-semibold normal-case tracking-normal ${info.bg}  ${info.color}`}>
-                         {info.label}
-                      </span>
+                      <StatusBadge value={info.label}>{info.label}</StatusBadge>
                    </div>
                 </div>
              </div>

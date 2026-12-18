@@ -1,3 +1,4 @@
+import { RequiredMark } from './Indicators';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -20,5 +21,5 @@ export default function IncidentAdministration({ row, busy, beforeNavigate }) {
   return <section className="iw-admin-tools" aria-label="Incident administration"><div className="iw-row-tools">
     {role === 'superadmin' && <button className="iw-secondary" disabled={busy || saving} onClick={() => beforeNavigate(() => navigate(`/dashboard/incidents/${row._id}/edit`))}><Pencil size={16}/>Edit report</button>}
     <button className="iw-secondary" disabled={busy || saving} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}><Trash2 size={16}/>Delete incident</button>
-  </div>{expanded && <form className="iw-card iw-padded" onSubmit={e => { e.preventDefault(); if (reason.trim()) remove(); }}><label>Reason for deletion *<textarea required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} disabled={saving}/></label><p>The incident will leave the active register. Its history remains in Audit log.</p><button className="iw-secondary" disabled={busy || saving || !reason.trim()}>Review deletion</button></form>}</section>;
+  </div>{expanded && <form className="iw-card iw-padded" onSubmit={e => { e.preventDefault(); if (reason.trim()) remove(); }}><label><span className="qc-field-caption">Reason for deletion <RequiredMark /></span><textarea required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} disabled={saving}/></label><p>The incident will leave the active register. Its history remains in Audit log.</p><button className="iw-secondary" disabled={busy || saving || !reason.trim()}>Review deletion</button></form>}</section>;
 }

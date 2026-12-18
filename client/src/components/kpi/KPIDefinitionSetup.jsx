@@ -1,3 +1,4 @@
+import { RequiredMark } from '../Indicators';
 import Select from './../Select';
 import { useState } from 'react';
 import axios from 'axios';
@@ -32,8 +33,8 @@ export default function KPIDefinitionSetup({ period, year, onSaved, onCancel }) 
       <label>Calculation scale<small>Result = numerator ÷ denominator × scale.</small><Select name="multiplier" value={form.multiplier} onChange={event => setForm(previous => ({ ...previous, multiplier: event.target.value, unit: event.target.value === '100' ? '%' : event.target.value === '1' ? 'days' : 'per ' + event.target.value }))}><option value="100">Percentage (× 100)</option><option value="1">Average / ratio (× 1)</option><option value="1000">Rate per 1,000</option><option value="10000">Rate per 10,000</option></Select></label>
       {field('unit', 'Display unit', 'For example: %, days, minutes, or per 1000.')}
     </div></fieldset><fieldset disabled={busy}><legend>3. What does good performance look like?</legend><div className="ki-form-grid">
-      <label>Agreed target<small>Use the target approved by your quality team.</small><input name="target" type="number" min="0" step="any" value={form.target} onChange={update} required /></label>
+      <label><span className="qc-field-caption">Agreed target <RequiredMark /></span><small>Use the target approved by your quality team.</small><input name="target" type="number" min="0" step="any" value={form.target} onChange={update} required /></label>
       <label>Better performance means<Select name="targetDirection" value={form.targetDirection} onChange={update}><option value="higher">Higher result (at or above target)</option><option value="lower">Lower result (at or below target)</option></Select></label>
-      <label>Near-target warning tolerance<small>Distance from target in the same unit; 0 means any missed target is below target performance.</small><input name="warningTolerance" type="number" min="0" step="any" value={form.warningTolerance} onChange={update} required /></label>
+      <label><span className="qc-field-caption">Near-target warning tolerance <RequiredMark /></span><small>Distance from target in the same unit; 0 means any missed target is below target performance.</small><input name="warningTolerance" type="number" min="0" step="any" value={form.warningTolerance} onChange={update} required /></label>
     </div></fieldset>{error && <p className="qi-error" role="alert">{error}</p>}<div className="ki-buttons"><button className="qi-settings" type="button" disabled={busy} onClick={onCancel}>Cancel</button><button className="qi-submit" disabled={busy || !Number.isInteger(Number(year)) || year < 2000 || year > 2100}>{busy ? 'Saving…' : 'Save indicator'}</button></div></form></section>;
 }

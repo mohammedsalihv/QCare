@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
 import UserSelect from '../components/UserSelect';
@@ -175,15 +176,6 @@ const PatientFeedback = () => {
     }
   };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Resolved':
-      case 'Closed': return 'bg-emerald-50 text-emerald-700 border-emerald-100';
-      case 'Action Taken':
-      case 'Under Investigation': return 'bg-slate-100 text-[#040404] border-blue-100';
-      default: return 'bg-slate-50 text-black font-bold border-slate-100';
-    }
-  };
 
   const indexOfLastRecord = currentPage * recordsPerPage;
   const indexOfFirstRecord = indexOfLastRecord - recordsPerPage;
@@ -289,9 +281,7 @@ const PatientFeedback = () => {
                        </div>
                     </td>
                     <td className="px-6 py-6">
-                       <span className={`px-2.5 py-1 rounded-full text-[12px] font-medium tracking-normal border ${getStatusColor(feedback.status)}`}>
-                          {feedback.status}
-                       </span>
+                       <StatusBadge value={feedback.status} />
                     </td>
                     <td className="px-6 py-6 text-right pr-8">
                        <div className="flex items-center justify-end gap-2.5">

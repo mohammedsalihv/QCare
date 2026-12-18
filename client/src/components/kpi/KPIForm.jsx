@@ -1,3 +1,4 @@
+import { StatusBadge } from '../Indicators';
 import Select from '../Select.jsx';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -219,13 +220,7 @@ const KPIForm = ({ isOpen, onClose, onSave, kpiData }) => {
             </div>
             <div className="text-right">
               <p className="text-sm text-slate-800 font-semibold">Status</p>
-              <span className={`px-3 py-1 rounded-full text-[13px] font-semibold normal-case ${
-                formData.status === 'on-track' ? 'bg-green-100 text-green-700' :
-                formData.status === 'at-risk' ? 'bg-amber-100 text-amber-700' :
-                'bg-red-100 text-red-700'
-              }`}>
-                {formData.status.replace('-', ' ')}
-              </span>
+              <StatusBadge value={formData.status.replace('-', ' ')}>{formData.status.replace('-', ' ')}</StatusBadge>
             </div>
           </div>
 

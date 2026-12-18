@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
@@ -1335,7 +1336,7 @@ const KeyPerformanceIndicator = () => {
                       <td className="p-3 text-slate-500">{item.denominator}</td>
                       <td className="p-3 font-semibold text-slate-850">{item.calculatedValue}{item.unit || '%'}</td>
                       <td className="p-3">
-                        <span className="px-2 py-0.5 bg-slate-100 text-slate-600 border border-slate-200 rounded-full text-[12px] font-semibold normal-case">{item.validationStatus}</span>
+                        <StatusBadge value={item.validationStatus} />
                       </td>
                     </tr>
                   ))}
@@ -1556,10 +1557,7 @@ const KeyPerformanceIndicator = () => {
                       <td className="p-3 text-slate-600">{item.target}{item.unit}</td>
                       <td className="p-3 font-semibold text-slate-800">{item.calculatedValue}{item.unit}</td>
                       <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded text-[12px] font-semibold normal-case ${
-                          item.status === 'on-track' ? 'bg-emerald-100 text-emerald-700' :
-                          item.status === 'at-risk' ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700'
-                        }`}>{item.status}</span>
+                        <StatusBadge value={item.status} />
                       </td>
                     </tr>
                   ))}

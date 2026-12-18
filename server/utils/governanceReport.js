@@ -121,12 +121,12 @@ module.exports = function governanceReport({ title, reference, reportLabel, stat
       text(`Generated: ${date(generatedAt)} | Dubai (UTC+04:00)`, left, y, 7.5, false, C.muted); y += 25;
       room(80);
       const box = (width - 20) / 3;
-      metrics.forEach(([value, caption], index) => {
+      metrics.forEach(([value, caption, color = C.navy], index) => {
         const x = left + index * (box + 10);
         doc.roundedRect(x, y, box, 63, 5).lineWidth(0.7).fillAndStroke(C.pale, C.line);
         doc.font('Bold').fontSize(18);
         const metricSize = Math.min(18, 18 * (box - 24) / Math.max(1, doc.widthOfString(String(value))));
-        text(value, x + 12, y + 9, metricSize, true); text(caption, x + 12, y + 39, 8, false, C.muted);
+        text(value, x + 12, y + 9, metricSize, true, color); text(caption, x + 12, y + 39, 8, false, C.muted);
       }); y += 79;
       render({ table });
       const range = doc.bufferedPageRange();

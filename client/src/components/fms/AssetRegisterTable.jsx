@@ -1,16 +1,9 @@
+import { StatusBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React from 'react';
 import { Calendar, AlertTriangle, CheckCircle2, History, PenTool } from 'lucide-react';
 
 const AssetRegisterTable = ({ assets, onMaintenance, onHistory }) => {
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'active': return 'bg-emerald-100 text-emerald-600';
-      case 'out-of-calibration': return 'bg-rose-100 text-rose-600';
-      case 'under-repair': return 'bg-amber-100 text-amber-600';
-      default: return 'bg-slate-100 text-black font-bold';
-    }
-  };
 
   const getDayCount = (targetDate) => {
     if (!targetDate) return null;
@@ -63,9 +56,7 @@ const AssetRegisterTable = ({ assets, onMaintenance, onHistory }) => {
                    </span>
                 </td>
                 <td className="p-6">
-                   <span className={`px-3 py-1 rounded-full text-[12px] font-semibold normal-case tracking-normal ${getStatusBadge(asset.status)}`}>
-                      {asset.status}
-                   </span>
+                   <StatusBadge value={asset.status} />
                 </td>
                 <td className="p-6">
                    <div className="flex gap-2">

@@ -1,3 +1,4 @@
+import { StatusBadge } from './Indicators';
 import CompactSearch from './CompactSearch';
 import Select from './Select';
 import TableToolbar from './TableToolbar';
@@ -57,7 +58,7 @@ export default function PrivilegeAuditLog({ allowed, query, change, result, load
             <td><strong>{row.applicationContext?.clinician || 'Clinician not available'}</strong><small>{row.applicationContext?.specialty || 'Specialty not available'}</small></td>
             <td>{requestTypes[row.applicationContext?.requestType] || 'Request type not available'}<small>Assigned reviewer: {row.applicationContext?.assignedApprover || 'Not available'}</small></td>
             <td>{activity(row)}</td>
-            <td><strong>{results[row.outcome] || 'Result not recorded'}</strong><small>{explanations[row.outcome] || 'No result was recorded for this activity.'}</small></td>
+            <td><StatusBadge value={row.outcome}>{results[row.outcome] || 'Result not recorded'}</StatusBadge><small>{explanations[row.outcome] || 'No result was recorded for this activity.'}</small></td>
           </tr>)}</tbody>
         </Table>
       </div>

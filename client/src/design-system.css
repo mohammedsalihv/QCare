@@ -84,7 +84,7 @@ button:disabled { cursor: not-allowed; }
 /* Shared tables and dropdowns, including popovers rendered outside the layout. */
 .qc-table { border-radius: var(--qc-radius-card); color: var(--qc-ink); }
 .qc-table th { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
-.qc-table td { font-size: 13px; color: var(--qc-ink) !important; border-color: #e7edf2 !important; line-height: 1.6; }
+.qc-table td { font-size: 13px; border-color: #e7edf2 !important; line-height: 1.6; }
 .qc-table th, .qc-table td { vertical-align: middle; }
 .qc-custom-select, .qc-select-popup { color: var(--qc-ink); border-radius: var(--qc-radius-control); }
 .qc-select-button, .qc-select-option, .qc-select-search input { font-size: 13px; color: var(--qc-ink); }

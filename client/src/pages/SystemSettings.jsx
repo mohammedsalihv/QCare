@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import Table from '../components/Table.jsx';
 import Select from '../components/Select.jsx';
@@ -317,13 +318,7 @@ const SystemSettings = () => {
                             </div>
                           </td>
                           <td className="py-6 px-8 text-center">
-                            <span className={`inline-flex px-3 py-1 rounded-full text-[12px] font-semibold normal-case tracking-normal border ${config.executionStatus === 'Success' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' :
-                                config.executionStatus === 'Failed' ? 'bg-rose-50 text-rose-600 border-rose-100' :
-                                  config.executionStatus === 'Running' ? 'bg-slate-100 text-slate-800 border-blue-100 animate-pulse' :
-                                    'bg-slate-50 text-slate-800 font-semibold border-slate-100'
-                              }`}>
-                              {config.executionStatus || 'Idle'}
-                            </span>
+                            <StatusBadge value={config.executionStatus || 'Idle'}>{config.executionStatus || 'Idle'}</StatusBadge>
                           </td>
                           <td className="py-6 px-8 text-center">
                             <label className="relative inline-flex items-center cursor-pointer">
@@ -730,9 +725,7 @@ const SystemSettings = () => {
                                   <td className="py-3 px-6 whitespace-nowrap">
                                     <div className="flex items-center gap-2">
                                       <div className={`w-2 h-2 rounded-full ${log.status === 'success' ? 'bg-emerald-500' : log.status === 'failed' ? 'bg-rose-500' : 'bg-amber-500'}`}></div>
-                                      <span className={`text-[12px] font-semibold normal-case tracking-normal ${log.status === 'success' ? 'text-emerald-600' : log.status === 'failed' ? 'text-rose-600' : 'text-amber-600'}`}>
-                                        {log.status}
-                                      </span>
+                                      <StatusBadge value={log.status} />
                                     </div>
                                   </td>
                                   <td className="py-3 px-6 text-[13px] font-semibold text-slate-800">{log.totalFetched}</td>

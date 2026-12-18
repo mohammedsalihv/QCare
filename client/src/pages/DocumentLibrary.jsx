@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import FeedbackToast from '../components/feedback/FeedbackToast';
 import { BookOpen, FileText, Clock3, ShieldCheck, Plus, RefreshCw, ArrowUpRight, FolderOpen, X } from 'lucide-react';
@@ -144,7 +145,7 @@ export default function DocumentLibrary() {
         <td data-label="Expiry date" className="dl-date-cell">{date(doc.expiryDate)}{doc.expiryDate && new Date(doc.expiryDate) < new Date() && <small className="dl-due">Expired</small>}</td>
         <td data-label="Type">{doc.type}</td>
         <td data-label="Classification"><span className={'dl-classification dl-class-' + doc.classification?.toLowerCase()}>{doc.classification}</span></td>
-        <td data-label="Version / status"><span className={'dl-status dl-status-' + doc.status.toLowerCase()}>{doc.status === 'Active' ? 'Published' : doc.status}</span><small>Version {doc.version}</small>{doc.draftState && doc.status !== 'Draft' && <small>Revision: {doc.draftState}</small>}</td>
+        <td data-label="Version / status"><StatusBadge value={doc.status === 'Active' ? 'Published' : doc.status}>{doc.status === 'Active' ? 'Published' : doc.status}</StatusBadge><small>Version {doc.version}</small>{doc.draftState && doc.status !== 'Draft' && <small>Revision: {doc.draftState}</small>}</td>
         <td data-label="Actions"><DocumentActions document={doc} onView={open} onDetails={doc => { open(doc); setReaderTab('details'); }} onEdit={edit} onManage={manageAccess} onDelete={setDeleteTarget} /></td>
       </tr>) : <tr><td colSpan={12}><div className="dl-empty"><span className="dl-empty-icon"><FolderOpen size={30} aria-hidden="true" /></span><strong>No documents in this view.</strong><p>{canUpload ? 'Try another section or add your first document.' : 'No documents are currently available to you in this view.'}</p>{canUpload && <button className="dl-primary" onClick={() => edit(null)}>+ Add document</button>}</div></td></tr>}</tbody></Table></div>
       <Pagination totalRecords={filtered.length} recordsPerPage={10} currentPage={page} onPageChange={setPage} />

@@ -1,3 +1,4 @@
+import { StatusBadge } from './Indicators';
 import { ArrowRight, Check, CheckCheck, Clock3, FileCheck2, Send, ShieldCheck, X } from 'lucide-react';
 import './PrivilegeWorkflow.css';
 
@@ -29,7 +30,7 @@ export default function PrivilegeWorkflow({ application: row }) {
       </li>
       <li className={`pw-node ${rejected ? 'pw-declined' : decided ? 'pw-complete' : 'pw-future'}`}>
         <div className="pw-milestone"><span className="pw-marker">{decided ? <DecisionIcon size={16} aria-hidden="true" /> : '03'}</span><span>Decision</span></div>
-        <div className="pw-panel"><div className="pw-panel-top"><DecisionIcon size={21} aria-hidden="true" /><span>STEP 03</span></div><span className="pw-label">FINAL OUTCOME</span><strong className="pw-outcome">{pending ? 'Decision pending' : status}</strong><span className="pw-caption">{decided ? row.reviewedBy?.employeeName || row.approvedBy?.employeeName || 'Reviewer not recorded' : 'Approval or rejection will appear here'}</span><div className="pw-panel-footer"><DecisionIcon size={14} aria-hidden="true" /><span>{decided ? date(row.reviewedAt || row.approvalDate) : 'Next milestone'}</span></div></div>
+        <div className="pw-panel"><div className="pw-panel-top"><DecisionIcon size={21} aria-hidden="true" /><span>STEP 03</span></div><span className="pw-label">FINAL OUTCOME</span><StatusBadge value={pending ? 'Decision pending' : status} /><span className="pw-caption">{decided ? row.reviewedBy?.employeeName || row.approvedBy?.employeeName || 'Reviewer not recorded' : 'Approval or rejection will appear here'}</span><div className="pw-panel-footer"><DecisionIcon size={14} aria-hidden="true" /><span>{decided ? date(row.reviewedAt || row.approvalDate) : 'Next milestone'}</span></div></div>
       </li>
     </ol>
     <div className="pw-footnote"><ShieldCheck size={17} aria-hidden="true" /><span>{pending ? 'Clinical privileges begin only after approval — submitting a request does not authorise practice.' : 'The decision and application details are retained below for reference.'}</span></div>

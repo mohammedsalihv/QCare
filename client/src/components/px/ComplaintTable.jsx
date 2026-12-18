@@ -1,27 +1,10 @@
+import { StatusBadge, RiskBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React from 'react';
-import { Eye, Clock, AlertTriangle, ShieldAlert, CheckCircle2, User } from 'lucide-react';
+import { Eye, User } from 'lucide-react';
 
 const ComplaintTable = ({ complaints, onView }) => {
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case 'open': return 'bg-slate-100 text-[#040404]';
-      case 'acknowledged': return 'bg-purple-100 text-purple-600';
-      case 'investigating': return 'bg-amber-100 text-amber-600';
-      case 'resolved': return 'bg-emerald-100 text-emerald-600';
-      case 'closed': return 'bg-slate-100 text-black font-bold';
-      case 'escalated': return 'bg-rose-100 text-rose-600';
-      default: return 'bg-slate-100 text-black font-bold';
-    }
-  };
 
-  const getSeverityIcon = (severity) => {
-    switch (severity) {
-      case 'critical': return <ShieldAlert className="w-4 h-4 text-rose-600" />;
-      case 'high': return <AlertTriangle className="w-4 h-4 text-orange-600" />;
-      default: return <Clock className="w-4 h-4 text-slate-800" />;
-    }
-  };
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
@@ -54,14 +37,11 @@ const ComplaintTable = ({ complaints, onView }) => {
               </td>
               <td className="p-6">
                  <div className="flex items-center gap-2">
-                    {getSeverityIcon(item.severity)}
-                    <span className="text-[12px] font-semibold normal-case text-slate-800">{item.severity}</span>
+                    <RiskBadge value={item.severity} />
                  </div>
               </td>
               <td className="p-6">
-                 <span className={`px-3 py-1 rounded-full text-[12px] font-semibold normal-case tracking-normal ${getStatusBadge(item.status)}`}>
-                    {item.status}
-                 </span>
+                 <StatusBadge value={item.status} />
               </td>
               <td className="p-6">
                  <button 

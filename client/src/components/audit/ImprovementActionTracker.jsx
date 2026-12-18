@@ -1,3 +1,4 @@
+import { PriorityBadge } from '../Indicators';
 import React from 'react';
 import { Calendar, User, ArrowRight, CheckCircle2, Circle, Clock } from 'lucide-react';
 
@@ -31,12 +32,7 @@ const ImprovementActionTracker = ({ actions, onUpdateStatus }) => {
                 className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4 group transition-all hover:shadow-md hover:-translate-y-1"
               >
                 <div className="flex justify-between items-start">
-                   <span className={`text-[12px] font-semibold normal-case px-2 py-1 rounded ${
-                     action.priority === 'high' ? 'bg-rose-100 text-rose-600' :
-                     action.priority === 'medium' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'
-                   }`}>
-                     {action.priority} Priority
-                   </span>
+                   <PriorityBadge value={action.priority} />
                 </div>
 
                 <p className="text-sm font-semibold text-slate-800 leading-relaxed">

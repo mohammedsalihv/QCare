@@ -1,3 +1,4 @@
+import { StatusBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React, { useState } from 'react';
 import { FileText, ExternalLink, Calendar, User, Building } from 'lucide-react';
@@ -12,10 +13,10 @@ const LicenseTable = ({ facilityLicenses, staffLicenses }) => {
 
   const getStatusBadge = (expiryDate) => {
     const days = getDaysRemaining(expiryDate);
-    if (days <= 0) return <span className="px-2 py-1 bg-red-100 text-red-700 text-[12px] font-semibold rounded-full normal-case">Expired</span>;
-    if (days <= 30) return <span className="px-2 py-1 bg-rose-100 text-rose-700 text-[12px] font-semibold rounded-full normal-case">Critical</span>;
-    if (days <= 90) return <span className="px-2 py-1 bg-amber-100 text-amber-700 text-[12px] font-semibold rounded-full normal-case">Expiring Soon</span>;
-    return <span className="px-2 py-1 bg-emerald-100 text-emerald-700 text-[12px] font-semibold rounded-full normal-case">Active</span>;
+    if (days <= 0) return <StatusBadge value="Expired" />;
+    if (days <= 30) return <StatusBadge value="Critical" />;
+    if (days <= 90) return <StatusBadge value="Expiring Soon" />;
+    return <StatusBadge value="Active" />;
   };
 
   const renderFacilityTable = () => (

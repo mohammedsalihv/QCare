@@ -8,5 +8,5 @@ export function incidentDeadline(row, now = Date.now()) {
   if (['Accepted', 'Investigating', 'Reopened'].includes(row.status) && row.investigationDue) dates.push({ value: row.investigationDue, kind: 'Investigation due' });
   dates.sort((a, b) => +new Date(a.value) - +new Date(b.value));
   const next = dates[0];
-  return next ? { label: incidentDate(next.value), kind: next.kind, overdue: +new Date(next.value) < now } : { label: row.status === 'Closure review' ? 'Awaiting reviewer' : 'Not scheduled', overdue: false };
+  return next ? { label: incidentDate(next.value), kind: next.kind, overdue: +new Date(next.value) < now, soon: +new Date(next.value) >= now && +new Date(next.value) <= now + 3 * 86400000 } : { label: row.status === 'Closure review' ? 'Awaiting reviewer' : 'Not scheduled', overdue: false };
 }

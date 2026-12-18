@@ -1,3 +1,4 @@
+import { RequiredMark } from '../components/Indicators';
 import useServerList from '../hooks/useServerList';
 import ListToolbar from '../components/ListToolbar';
 import UserSelect from '../components/UserSelect';
@@ -273,11 +274,11 @@ const DepartmentMaster = () => {
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal ml-1">In-Charge (Head) *</label>
+                    <label className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal ml-1"><span className="qc-field-caption">In-Charge (Head) <RequiredMark /></span></label>
                     <UserSelect aria-label="Department head" name="headUser" value={formData.headUser} selectedLabel={formData.head} onChange={e => setFormData({ ...formData, headUser: e.target.value, head: e.target.value ? e.target.selectedOptions[0].text : '' })} placeholder="Select department head" required className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm" />
                   </div>
                   <div className="space-y-1.5">
-                    <label className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal ml-1">Location / Floor *</label>
+                    <label className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal ml-1"><span className="qc-field-caption">Location / Floor <RequiredMark /></span></label>
                     <Dropdown
                       options={locations}
                       value={formData.location}

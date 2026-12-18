@@ -1,3 +1,4 @@
+import { StatusBadge, RiskBadge } from '../components/Indicators';
 import Table from '../components/Table.jsx';
 import Select from '../components/Select.jsx';
 import React, { useState, useEffect } from 'react';
@@ -200,17 +201,10 @@ const DeviationsNCs = () => {
                           <span className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">{item.category}</span>
                         </td>
                         <td className="p-6">
-                          <span className={`text-[12px] font-semibold normal-case tracking-normal px-3 py-1 rounded-full ${
-                            item.severity === 'Critical' ? 'bg-rose-50 text-rose-600' :
-                            item.severity === 'Major' ? 'bg-orange-50 text-orange-600' : 'bg-slate-50 text-slate-800 font-semibold'
-                          }`}>{item.severity}</span>
+                          <RiskBadge value={item.severity} />
                         </td>
                         <td className="p-6">
-                          <span className={`text-[12px] font-semibold normal-case tracking-normal px-3 py-1 rounded-full ${
-                            item.status === 'Closed' ? 'bg-teal-50 text-teal-600' :
-                            item.status === 'CAPA Linked' ? 'bg-indigo-50 text-indigo-600' :
-                            item.status === 'Under Investigation' ? 'bg-amber-50 text-amber-600' : 'bg-slate-50 text-slate-800 font-semibold'
-                          }`}>{item.status}</span>
+                          <StatusBadge value={item.status} />
                         </td>
                         <td className="p-6">
                           <div className="flex items-center gap-2">

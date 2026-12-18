@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
 import UserSelect from '../components/UserSelect';
@@ -180,15 +181,6 @@ const AuditManagement = () => {
     }
   };
 
-  const getStatusStyle = (status) => {
-    switch (status) {
-      case 'Completed': return 'bg-emerald-50 text-emerald-700 border-emerald-100';
-      case 'In Progress': return 'bg-slate-100 text-[#040404] border-blue-100';
-      case 'Scheduled': return 'bg-amber-50 text-amber-700 border-amber-100';
-      case 'Cancelled': return 'bg-rose-50 text-rose-700 border-rose-100';
-      default: return 'bg-slate-50 text-black font-bold border-slate-100';
-    }
-  };
 
   const indexOfLastRecord = currentPage * recordsPerPage;
   const indexOfFirstRecord = indexOfLastRecord - recordsPerPage;
@@ -328,9 +320,7 @@ const AuditManagement = () => {
                        </div>
                     </td>
                     <td className="px-6 py-6">
-                       <span className={`px-2.5 py-1 rounded-full text-[12px] font-medium tracking-normal border ${getStatusStyle(audit.status)}`}>
-                          {audit.status}
-                       </span>
+                       <StatusBadge value={audit.status} />
                     </td>
                     <td className="px-6 py-6 text-right pr-8">
                        <div className="flex items-center justify-end gap-2.5">

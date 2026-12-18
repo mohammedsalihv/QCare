@@ -1,3 +1,4 @@
+import { StatusBadge } from '../components/Indicators';
 import { getAuthConfig } from '../utils/authConfig';
 import UserSelect from '../components/UserSelect';
 import React, { useState, useEffect } from 'react';
@@ -195,11 +196,7 @@ const CapaManagement = () => {
                           Target: {new Date(capa.targetDate).toLocaleDateString()}
                         </div>
                       )}
-                      <span className={`text-[12px] font-semibold normal-case tracking-normal px-3 py-1.5 rounded-full ${
-                        capa.status === 'Closed' ? 'bg-teal-50 text-teal-600' :
-                        capa.status === 'Verification' ? 'bg-indigo-50 text-indigo-600' :
-                        capa.status === 'Under Review' ? 'bg-slate-100 text-slate-800' : 'bg-amber-50 text-amber-600'
-                      }`}>{capa.status}</span>
+                      <StatusBadge value={capa.status} />
                     </div>
                   </div>
 

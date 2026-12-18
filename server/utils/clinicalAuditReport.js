@@ -8,7 +8,7 @@ const date = (value, time = true) => !value || !Number.isFinite(new Date(value).
 const time = value => !value || !Number.isFinite(new Date(value).getTime()) ? 'Not specified' : new Date(value).toLocaleTimeString('en-GB', { timeZone: 'Asia/Dubai', hour: '2-digit', minute: '2-digit', hour12: false });
 const cell = (text, extra = {}) => ({ text: clean(text), ...extra });
 const field = (caption, text) => cell(text, { caption });
-const tone = status => ['non-compliant', 'overdue'].includes(status) ? C.red : ['compliant', 'completed'].includes(status) ? C.green : ['partial', 'pending-review'].includes(status) ? C.amber : status === 'in-progress' ? C.purple : C.muted;
+const { statusColor: tone } = require('./statusTone');
 
 
 module.exports = function clinicalAuditReport(audit, { generatedAt = new Date() } = {}) {

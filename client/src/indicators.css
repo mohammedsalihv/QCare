@@ -1,0 +1,33 @@
+.qc-app .qc-indicator, .qc-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .35rem;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: .5rem;
+  padding: .24rem .52rem;
+  font-size: .75rem;
+  line-height: 1.4;
+  font-weight: 600;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  text-transform: none;
+  print-color-adjust: exact;
+}
+.qc-indicator > svg { flex: none; color: inherit; }
+.qc-main .qc-field-caption { display: block; font: inherit; color: inherit; }
+.qc-main .qc-field-caption .qc-required { display: inline; color: #b11d36; font-weight: 700; }
+.qc-main :is(input,textarea,select):is([aria-invalid="true"],:user-invalid) {
+  border-color: #b11d36;
+  box-shadow: 0 0 0 2px #b11d3617;
+}
+.qc-main .qc-table td > :where(small:not([class]), .qc-person-detail) { color: #54687d; }
+.qc-main .qc-table td > :where(strong:not([class]), .iw-record-title) { color: #17364d; font-weight: 600; }
+.qc-main .qc-table td .iw-record-id, .qc-main .qc-table td > a:not([class]) { color: #08675f; font-weight: 650; }
+.qc-table td a:hover { text-decoration: underline; }
+@media (forced-colors: active) {
+  .qc-indicator { border: 1px solid currentColor; }
+}

@@ -1,8 +1,9 @@
+const { statusColor } = require('./statusTone');
 const governanceReport = require('./governanceReport');
 const { presentation, eventLabel } = require('./incidentReportPresentation');
 const date = value => value ? new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium', timeStyle: 'short' }) : 'Not recorded';
 const person = value => value?.employeeName || 'Not recorded';
-const field = (caption, text) => ({ caption, text: text || 'Not recorded' });
+const field = (caption, text) => ({ caption, text: text || 'Not recorded', color: ['Saved status', 'Initial severity', 'Residual risk'].includes(caption) ? statusColor(text) : undefined });
 
 module.exports = function incidentPdf(row, options = {}) {
   const info = presentation(row, options.generatedAt || new Date());
@@ -14,7 +15,7 @@ module.exports = function incidentPdf(row, options = {}) {
     status: info.label, statusColor: info.color,
     approvalText: row.status === 'Closed' ? 'Approved closure' : 'Current saved incident record',
     ...options,
-    metrics: [[row.riskLevel || 'Not assessed', 'Assessed risk'], [row.harmLevel || 'Unknown', 'Harm level'], [String((row.actions || []).filter(a => !a.completedAt).length), 'Open actions']],
+    metrics: [[row.riskLevel || 'Not assessed', 'Assessed risk', statusColor(row.riskLevel)], [row.harmLevel || 'Unknown', 'Harm level', statusColor(row.harmLevel)], [String((row.actions || []).filter(a => !a.completedAt).length), 'Open actions']],
     render: ({ table }) => {
       table('01', 'Current position & next action', [], [.5, .5], [
         [{ caption: 'Unique incident ID - use this to search in QCare', text: row.incidentId, bold: true }],
