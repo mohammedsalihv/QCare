@@ -1,3 +1,4 @@
+import ModuleAuditLink from '../components/ModuleAuditLink';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
 import './IndicatorSettings.css';
@@ -1598,7 +1599,7 @@ const KeyPerformanceIndicator = () => {
                 return <button key={item.id} aria-current={activeTab === item.id ? 'page' : undefined} onClick={() => setActiveTab(item.id)} className="is-nav-item"><Icon size={18} /><span>{item.label}</span></button>;
               })}
             </details>
-          </nav>
+          <ModuleAuditLink className="is-nav-item"/></nav>
         </aside>
 
         {/* Right Side: Content Area */}

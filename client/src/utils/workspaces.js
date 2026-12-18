@@ -9,11 +9,12 @@ export const workspaces = [
     ['Compliance', 'compliance'], ['Evidence & documents', 'documents'], ['Training & competency', 'training'], ['Medical affairs', 'cp'], ['Clinical privileges', 'clinical-privileges'], ['Clinical staff & licences', 'physician-demography'], ['Suppliers', 'supplier'], ['Equipment', 'equipment'],
   ] },
   { name: 'People & administration', description: 'Organization, access and configuration', admin: true, links: [
-    ['People', 'users'], ['Departments', 'departments'], ['Contacts', 'contact-master'], ['Locations', 'location-types'], ['Specialties', 'speciality-master'], ['Designations', 'designation-master'], ['Credentials', 'mall-credential'], ['Roles', 'application-roles'], ['Assignments', 'user-assignment'], ['Password management', 'password-management'], ['Activity history', 'audit-log'], ['Mail history', 'mail-log'], ['Settings', 'settings'],
+    ['People', 'users'], ['Departments', 'departments'], ['Contacts', 'contact-master'], ['Locations', 'location-types'], ['Specialties', 'speciality-master'], ['Designations', 'designation-master'], ['Credentials', 'mall-credential'], ['Roles', 'application-roles'], ['Assignments', 'user-assignment'], ['Password management', 'password-management'], ['Audit log', 'audit-log'], ['Mail history', 'mail-log'], ['Settings', 'settings'],
   ] },
 ];
 export const workspacePath = (slug) => `/dashboard/${slug}`;
 const searchAliases = {
+  'audit-log': 'activity history system logs',
   kpi: 'kpi key performance indicator numerator denominator rate data submission',
   'key-performance-indicator': 'kpi key performance indicator management definition target',
   documents: 'evidence policy procedure document library',

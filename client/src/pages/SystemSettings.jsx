@@ -1,3 +1,4 @@
+import ModuleAuditLink from '../components/ModuleAuditLink';
 import Table from '../components/Table.jsx';
 import Select from '../components/Select.jsx';
 import React, { useState, useEffect } from 'react';
@@ -904,6 +905,7 @@ const SystemSettings = () => {
               {role?.toLowerCase().includes('admin') && (
                 <SettingsTab icon={Database} label="System Logs" active={activeTab === 'logs'} onClick={() => setActiveTab('logs')} />
               )}
+              <ModuleAuditLink className="w-full px-4 py-3 rounded-xl hover:bg-slate-50" />
             </div>
 
             <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl text-white relative overflow-hidden group">

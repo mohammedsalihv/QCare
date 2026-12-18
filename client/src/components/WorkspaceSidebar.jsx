@@ -1,3 +1,5 @@
+import { auditModuleFor } from '../utils/auditNavigation';
+import ModuleAuditLink from './ModuleAuditLink';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Activity, BookOpen, Building2, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardCheck, ClipboardList, Contact, FileCheck, FileText, FolderCheck, GraduationCap, Grid2X2, Heart, House, LogOut, KeyRound, Mail, MapPin, Package, Pill, Search, Settings, ShieldCheck, Stethoscope, TriangleAlert, Truck, UserCheck, Users, Wrench, X } from 'lucide-react';
@@ -20,6 +22,8 @@ const icons = {
 export default function WorkspaceSidebar({ user, drawerRef, onSignOut, side = 'right' }) {
   const [query, setQuery] = useState('');
   const { pathname } = useLocation();
+  const current = auditModuleFor(pathname, user?.role);
+  const showAudit = current && !current.hasMenu && (!query.trim() || matchesToolSearch(query, current.label, current.key, 'Audit log activity history'));
   const groups = availableWorkspaces(user?.role);
   useEffect(() => {
     const openFeatures = event => {
@@ -36,6 +40,7 @@ export default function WorkspaceSidebar({ user, drawerRef, onSignOut, side = 'r
       <header><div><span className="qc-directory-kicker">QCARE / WORKSPACE</span><h2 id="qc-feature-drawer-title">Modules & features</h2><p>Find the right tool for your next task.</p></div><button type="button" onClick={close} aria-label="Close feature directory"><X size={20} /></button></header>
       <label className="qc-directory-search"><Search size={20} /><input autoFocus type="search" aria-label="Search all features" placeholder="Search a feature or category..." value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" onClick={() => setQuery('')} aria-label="Clear feature search"><X size={15} /></button>}</label>
       <nav className="qc-directory-content" aria-label="Feature directory">
+        {showAudit && <ModuleAuditLink drawer />}
         {visible.map(group => {
           const GroupIcon = groupIcons[groups.findIndex(item => item.name === group.name)] || Grid2X2;
           return <section className="qc-directory-section" key={group.name}><div className="qc-directory-section-title"><span><GroupIcon size={21} /></span><div><h3>{group.name}</h3><p>{group.description}</p></div><small>{group.links.length} tools</small></div><div className="qc-directory-links">{group.links.map(([label, slug]) => {
@@ -45,7 +50,7 @@ export default function WorkspaceSidebar({ user, drawerRef, onSignOut, side = 'r
             return <Link key={slug} to={path} onClick={close} aria-current={active ? 'page' : undefined} className={active ? 'is-current' : ''}><Icon size={18} /><span>{label}</span><ChevronDown size={14} /></Link>;
           })}</div></section>;
         })}
-        {!visible.length && <div className="qc-directory-empty"><Search size={28} /><h3>No matching features</h3><p>Try another feature name or category.</p></div>}
+        {!visible.length && !showAudit && <div className="qc-directory-empty"><Search size={28} /><h3>No matching features</h3><p>Try another feature name or category.</p></div>}
       </nav>
       <footer><Link to="/dashboard" onClick={close}><House size={16} />Overview</Link><Link to="/dashboard/manuals" onClick={close}><BookOpen size={16} />User guides</Link><Link to="/dashboard/support" onClick={close}><CircleHelp size={16} />Support</Link><button type="button" className="qc-drawer-signout" onClick={onSignOut}><LogOut size={16} />Sign out</button></footer>
     </div>

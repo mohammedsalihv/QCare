@@ -515,3 +515,9 @@ html:has(.qc-feature-drawer[open]) { overflow: hidden; }
 @media (max-width: 1000px) { .qc-analytics-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 650px) { .qc-analytics-grid { grid-template-columns: 1fr; } .qc-analytics-panel { padding: 20px; } .qc-analytics-cards { gap: 12px; } .qc-analytics-cards article { padding: 16px; } .qc-analytics-cards article > strong { font-size: 28px; } .qc-analytics-heading { align-items: flex-start; } .qc-analytics-refresh { padding: 10px; } }
 @media (prefers-reduced-motion: reduce) { .qc-analytics-spinning { animation: none; } }
+.qc-audit-menu-item { display:inline-flex; align-items:center; gap:9px; white-space:nowrap; }
+.qc-directory-content > .qc-audit-menu-item { width:100%; padding:12px; margin-bottom:10px; color:#0f766e; background:#edf7f5; border-radius:8px; white-space:normal; text-align:left; }
+.qc-directory-content > .qc-audit-menu-item:hover { background:#dcefeb; }
+.iw-audit-views { display:flex; flex-wrap:wrap; gap:6px; border-bottom:1px solid #dbe5ec; margin-bottom:16px; }
+.iw-audit-views a { padding:11px 16px; color:#52677a; border-bottom:3px solid transparent; }
+.iw-audit-views a[aria-current] { color:#0f766e; border-color:currentColor; font-weight:600; }

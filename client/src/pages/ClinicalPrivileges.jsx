@@ -1,3 +1,4 @@
+import { auditModuleFor } from '../utils/auditNavigation';
 import ModuleAuditLog from '../components/ModuleAuditLog';
 import PrivilegeApplication from '../components/PrivilegeApplication';
 import TableToolbar from '../components/TableToolbar';
@@ -16,6 +17,7 @@ const ClinicalPrivileges = () => {
   const [activeTab, setActiveTab] = useState(new URLSearchParams(window.location.search).get('tab') === 'audit' ? 'privilege-audit' : new URLSearchParams(window.location.search).get('tab') === 'apply' ? 'apply-renew' : new URLSearchParams(window.location.search).get('tab') === 'reviews' ? 'privilege-approval' : 'normal-dashboard');
 
   // Sidebar Menu Items
+  const auditAccess = auditModuleFor('/dashboard/clinical-privileges', JSON.parse(localStorage.getItem('userInfo') || '{}').role);
   const menuItems = [
     { id: 'normal-dashboard', label: 'Overview', icon: TrendingUp, group: 'Workspace' },
     { id: 'privilege-search', label: 'Privilege register', icon: Search },
@@ -614,6 +616,7 @@ const ClinicalPrivileges = () => {
         <aside className="qc-module-sidebar cp-sidebar">
           <nav aria-label="Clinical privileges navigation" className="cp-navigation">
             {menuItems.map((item) => {
+              if (item.id === 'privilege-audit' && !auditAccess) return null;
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (

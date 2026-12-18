@@ -1,3 +1,4 @@
+import ModuleAuditLink from '../components/ModuleAuditLink';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
@@ -80,7 +81,7 @@ const MedicalAffairsCenter = () => {
         </div>
 
         {/* Navigation Tabs */}
-        <div className="flex bg-white p-2 rounded-2xl border border-slate-100 shadow-sm w-fit overflow-x-auto scrollbar-none">
+        <div className="flex bg-white p-2 rounded-2xl border border-slate-100 shadow-sm w-fit max-w-full flex-wrap overflow-x-auto scrollbar-none">
            {navItems.map((item) => (
              <button
                key={item.id}
@@ -93,6 +94,7 @@ const MedicalAffairsCenter = () => {
                {item.label}
              </button>
            ))}
+           <ModuleAuditLink className="px-6 py-3 rounded-2xl text-slate-800 hover:bg-slate-50" />
         </div>
 
         {loading ? (
