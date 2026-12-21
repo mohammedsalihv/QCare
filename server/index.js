@@ -112,6 +112,7 @@ app.use("/api/feedback", feedbackRoutes);
 app.use("/api/qms", require("./routes/qmsRoutes"));
 app.use("/api/settings", require("./routes/settingsRoutes"));
 app.use("/api/ooppe", require("./routes/ooppeRoutes"));
+app.use("/api/oppe", require("./routes/oppeRoutes"));
 
 const PORT = process.env.PORT || 5000;
 

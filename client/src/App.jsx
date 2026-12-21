@@ -44,7 +44,7 @@ import ReportGenerator from "./pages/ReportGenerator";
 import ClinicalPrivileges from "./pages/ClinicalPrivileges";
 import KeyPerformanceIndicator from "./pages/KeyPerformanceIndicator";
 import IndicatorWorkspace from "./pages/IndicatorWorkspace";
-import OoppeManagement from "./pages/OoppeManagement";
+import Oppe from "./pages/Oppe";
 import { 
   Menu, 
   Search, 
@@ -137,6 +137,7 @@ function App() {
           <Route path="/dashboard/mail-log" element={<MailLog/>} />
           <Route path="/dashboard/report-generator" element={<ReportGenerator/>} />
           <Route path="/dashboard/clinical-privileges" element={<ClinicalPrivileges/>} />
+          <Route path="/dashboard/oppe" element={<Oppe/>} />
           <Route path="/dashboard/key-performance-indicator" element={<IndicatorWorkspace/>} />
           <Route path="/dashboard/indicator-settings" element={<KeyPerformanceIndicator/>} />
         </Routes>

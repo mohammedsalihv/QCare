@@ -182,7 +182,7 @@ const Navbar = ({ openProfileDrawer, user }) => {
     {
     title: 'Professional Practice',
     items: [
-      { label: 'OOPPE Management', path: '/dashboard/ooppe-management', icon: BookOpen, desc: 'Manage ongoing professional practice records' }
+      { label: 'OPPE', path: '/dashboard/oppe', icon: BookOpen, desc: 'Ongoing Professional Practice Evaluation' }
     ]
   },
 ];

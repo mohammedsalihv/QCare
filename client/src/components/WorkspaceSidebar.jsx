@@ -11,7 +11,7 @@ const icons = {
   'change-management': FileCheck, deviations: TriangleAlert, 'report-generator': FileText,
   incidents: TriangleAlert, risks: ShieldCheck, experience: Heart, ipc: Activity, meds: Pill, fms: Building2,
   compliance: FolderCheck, documents: FileText, training: GraduationCap, cp: Stethoscope,
-  'clinical-privileges': UserCheck, supplier: Truck, equipment: Wrench, users: Users,
+  'clinical-privileges': UserCheck, oppe: ClipboardCheck, supplier: Truck, equipment: Wrench, users: Users,
   departments: Building2, 'contact-master': Contact, 'location-types': MapPin,
   'speciality-master': Stethoscope, 'designation-master': UserCheck, 'mall-credential': KeyRound,
   'physician-demography': Contact, 'physician-demography-verification': ClipboardCheck,

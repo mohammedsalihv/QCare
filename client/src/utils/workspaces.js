@@ -6,6 +6,7 @@ export const workspaces = [
     ['Incidents', 'incidents'], ['Risk register', 'risks'], ['Patient experience', 'experience'], ['Infection prevention', 'ipc'], ['Medication safety', 'meds'], ['Facilities & safety', 'fms'],
   ] },
   { name: 'Assurance & evidence', description: 'Requirements, documents and readiness', links: [
+    ['OPPE · Ongoing Professional Practice Evaluation', 'oppe'],
     ['Compliance', 'compliance'], ['Evidence & documents', 'documents'], ['Training & competency', 'training'], ['Medical affairs', 'cp'], ['Clinical privileges', 'clinical-privileges'], ['Clinical staff & licences', 'physician-demography'], ['Suppliers', 'supplier'], ['Equipment', 'equipment'],
   ] },
   { name: 'People & administration', description: 'Organization, access and configuration', admin: true, links: [
