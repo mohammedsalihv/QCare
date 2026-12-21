@@ -6,6 +6,10 @@ const { sendForgotPasswordEmail } = require('../controllers/forgotPasswordContro
 
 const employee = { username: 'staff.one', employeeId: 'E1', employeeName: 'Test Employee', department: 'Quality', email: 'staff@hospital.test' };
 function setup(t, rows) {
+  const original = process.env;
+  process.env = { ...original, SMTP_USER: 'service@hospital.test', SMTP_FROM: 'service@hospital.test',
+    SMTP_HOST: 'smtp.hospital.test', SMTP_PASS: 'mock' };
+  t.after(() => { process.env = original; });
   const sent = [];
   const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; } };
   const lookup = t.mock.method(User, 'find', query => ({
@@ -19,6 +23,18 @@ function setup(t, rows) {
   };
   return { request, sent, lookup };
 }
+
+test('unavailable sender or missing settings stop before lookup and transport', async t => {
+  const { request, lookup } = setup(t, [employee]);
+  for (const field of ['SMTP_USER', 'SMTP_FROM', 'SMTP_PASS', 'SMTP_HOST']) {
+    const saved = process.env[field];
+    process.env[field] = ['SMTP_USER', 'SMTP_FROM'].includes(field) ? 'NoReply@canadiancmc.com' : '';
+    assert.equal((await request('staff.one')).status, 503);
+    process.env[field] = saved;
+  }
+  assert.equal(lookup.mock.callCount(), 0);
+  assert.equal(mailer.createTransport.mock.callCount(), 0);
+});
 
 test('support receives the master email and canonical identity for an exact case-insensitive username', async t => {
   const { request, sent } = setup(t, [employee]);
