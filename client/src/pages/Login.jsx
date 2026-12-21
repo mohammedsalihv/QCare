@@ -383,8 +383,7 @@ function Login() {
               {!forgotSent ? (
                 <>
                   <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-                    Enter your <span className="font-semibold text-slate-800">username</span> below and we'll send a
-                    password reset request to our support team at{' '}
+                    Enter your <span className="font-semibold text-slate-800">username</span> to request help from{' '}
                     <span className="font-semibold text-[var(--color-primary)]">support@canadiancmc.com</span>.
                   </p>
 
@@ -398,6 +397,7 @@ function Login() {
                       </div>
                       <input
                         id="forgot-username"
+                        maxLength={128}
                         ref={forgotInputRef}
                         type="text"
                         value={forgotUsername}
@@ -416,7 +416,7 @@ function Login() {
                       setForgotLoading(true);
                       setForgotError('');
                       try {
-                        await axios.post('http://192.168.1.160:5000/api/auth/forgot-password', {
+                        await axios.post('/api/auth/forgot-password', {
                           username: forgotUsername.trim(),
                         });
                         setForgotSent(true);
@@ -449,11 +449,11 @@ function Login() {
                   <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
                     <CheckCircle size={36} className="text-green-500" />
                   </div>
-                  <h3 className="text-lg font-semibold text-slate-800 mb-2">Request Sent!</h3>
+                  <h3 className="text-lg font-semibold text-slate-800 mb-2" role="status">Request received</h3>
                   <p className="text-sm text-slate-500 leading-relaxed">
-                    Your password reset request has been sent directly to{' '}
+                    If your account has a registered email address, support can reply there.
+                    If you don’t hear back, contact{' '}
                     <span className="font-semibold text-[var(--color-primary)]">support@canadiancmc.com</span>.
-                    The support team will contact you shortly.
                   </p>
                   <button
                     onClick={() => { setShowForgotModal(false); setForgotSent(false); }}
