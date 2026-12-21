@@ -7,6 +7,7 @@ import qcareLogo from '../assets/qcare-brand-logo.png';
 
 function Login() {
   const [username, setUsername] = useState('');
+  const resetMessage = `Dear IT team,\r\n\r\nPlease help me reset my QCare password.\r\nUsername: ${username.trim()}`;
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
@@ -263,7 +264,7 @@ function Login() {
                         Password
                       </label>
                       <a
-                        href="https://outlook.cloud.microsoft/mail/deeplink/compose?to=support@canadiancmc.com&subject=QCare%20password%20reset%20request&body=Dear%20IT%20team%2C%0D%0A%0D%0APlease%20help%20me%20reset%20my%20QCare%20password.%0D%0AUsername%3A%20"
+                        href={`https://outlook.cloud.microsoft/mail/deeplink/compose?to=support@canadiancmc.com&subject=QCare%20password%20reset%20request&body=${encodeURIComponent(resetMessage)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Email support@canadiancmc.com in Outlook on the web"
