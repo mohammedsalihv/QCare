@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Lock, ArrowRight, ShieldCheck, Activity, User, Database, CheckCircle, Heart, Plus, Stethoscope, Mail, X, Send, Eye, EyeOff } from 'lucide-react';
+import { Lock, ArrowRight, ShieldCheck, Activity, User, Database, CheckCircle, Heart, Plus, Stethoscope, Eye, EyeOff } from 'lucide-react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { useNotification } from '../components/NotificationContext';
@@ -13,14 +13,6 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [mounted, setMounted] = useState(false);
-  const [showForgotModal, setShowForgotModal] = useState(false);
-  const [forgotUsername, setForgotUsername] = useState('');
-  const [forgotSent, setForgotSent] = useState(false);
-  const [forgotLoading, setForgotLoading] = useState(false);
-  const [forgotError, setForgotError] = useState('');
-  const supportDraft = 'mailto:support@canadiancmc.com?subject=QCare%20password%20reset%20request&body=' +
-    encodeURIComponent(`Hello Support,\n\nPlease help me reset my QCare password.\nUsername: ${forgotUsername.trim()}\n\nThank you.`);
-  const forgotInputRef = useRef(null);
   const usernameInputRef = useRef(null);
   const passwordInputRef = useRef(null);
   const usernameFocusTimer = useRef(null);
@@ -270,13 +262,15 @@ function Login() {
                       <label className="text-[13px] font-semibold normal-case tracking-normal text-slate-800" htmlFor="password">
                         Password
                       </label>
-                      <button
-                        type="button"
-                        onClick={() => { setShowForgotModal(true); setForgotUsername(''); setForgotSent(false); setForgotError(''); }}
-                        className="text-[13px] font-semibold text-[var(--color-primary)] hover:underline transition-colors focus:outline-none"
+                      <a
+                        href="https://outlook.cloud.microsoft/mail/deeplink/compose?to=support@canadiancmc.com&subject=QCare%20password%20reset%20request&body=Hello%20Support%2C%0D%0A%0D%0APlease%20help%20me%20reset%20my%20QCare%20password.%0D%0AUsername%3A%20"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Email support@canadiancmc.com in Outlook on the web"
+                        className="text-[13px] font-semibold text-[var(--color-primary)] hover:underline transition-colors"
                       >
-                        Forgot Password?
-                      </button>
+                        Forgot Password?<span className="sr-only"> Open Outlook on the web in a new tab</span>
+                      </a>
                     </div>
                     <div className="relative group">
                       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
@@ -342,137 +336,6 @@ function Login() {
           </div>
         </div>
       </div>
-      {/* Forgot Password Modal */}
-      {showForgotModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center"
-          style={{ background: 'rgba(0,0,0,0.45)', backdropFilter: 'blur(4px)' }}
-          onClick={(e) => { if (e.target === e.currentTarget) { setShowForgotModal(false); setForgotSent(false); } }}
-        >
-          <style>{`
-            @keyframes modalIn {
-              from { opacity: 0; transform: scale(0.92) translateY(24px); }
-              to   { opacity: 1; transform: scale(1) translateY(0); }
-            }
-            .modal-pop { animation: modalIn 0.35s cubic-bezier(0.16,1,0.3,1) forwards; }
-          `}</style>
-
-          <div className="modal-pop bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-            {/* Header */}
-            <div className="bg-mesh relative px-8 pt-8 pb-6">
-              <div className="absolute inset-0 bg-black/20" />
-              <div className="relative z-10 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                    <Mail size={22} className="text-white" />
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-semibold text-white">Forgot Password?</h2>
-                    <p className="text-[13px] text-white/70 mt-0.5">We'll help you reset it</p>
-                  </div>
-                </div>
-                <button
-                  onClick={() => { setShowForgotModal(false); setForgotSent(false); }}
-                  className="w-8 h-8 flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white transition-colors"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            </div>
-
-            {/* Body */}
-            <div className="px-8 py-7">
-              {!forgotSent ? (
-                <>
-                  <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-                    Enter your <span className="font-semibold text-slate-800">username</span> to request help from{' '}
-                    <span className="font-semibold text-[var(--color-primary)]">support@canadiancmc.com</span>.
-                  </p>
-
-                  <div className="space-y-2 mb-6">
-                    <label className="text-[13px] font-semibold normal-case tracking-normal text-slate-600" htmlFor="forgot-username">
-                      Your Username
-                    </label>
-                    <div className="relative group">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                        <User className="h-5 w-5 text-slate-500 group-focus-within:text-[var(--color-primary)] transition-colors" />
-                      </div>
-                      <input
-                        id="forgot-username"
-                        maxLength={128}
-                        ref={forgotInputRef}
-                        type="text"
-                        value={forgotUsername}
-                        onChange={(e) => setForgotUsername(e.target.value)}
-                        className="w-full pl-12 pr-4 py-3.5 border-0 border-b-2 border-slate-200 bg-slate-50 text-slate-800 font-semibold focus:outline-none focus:border-[var(--color-primary)] transition-all duration-200 rounded-t-md"
-                        placeholder="Enter your username"
-                        autoFocus
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={!forgotUsername.trim() || forgotLoading}
-                    onClick={async () => {
-                      setForgotLoading(true);
-                      setForgotError('');
-                      try {
-                        await axios.post('/api/auth/forgot-password', {
-                          username: forgotUsername.trim(),
-                        });
-                        setForgotSent(true);
-                      } catch (err) {
-                        setForgotError(err.response?.data?.message || 'Failed to send email. Please try again.');
-                      } finally {
-                        setForgotLoading(false);
-                      }
-                    }}
-                    className="w-full py-3.5 rounded-xl text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-lg transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-[var(--color-primary)]/20"
-                    style={{
-                      background: (forgotUsername.trim() && !forgotLoading) ? 'var(--color-primary)' : '#cbd5e1',
-                      cursor: (forgotUsername.trim() && !forgotLoading) ? 'pointer' : 'not-allowed',
-                      boxShadow: (forgotUsername.trim() && !forgotLoading) ? '0 8px 24px -4px color-mix(in srgb, var(--color-primary) 40%, transparent)' : 'none'
-                    }}
-                  >
-                    {forgotLoading ? (
-                      <RefreshCcw className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Send size={16} />
-                    )}
-                    {forgotLoading ? 'Sending...' : 'Send Reset Request'}
-                  </button>
-                  {forgotError && (
-                    <div role="alert" className="mt-4 text-sm text-slate-700">
-                      <p>{forgotError}</p>
-                      <a href={supportDraft} className="inline-block my-2 font-semibold underline text-[var(--color-primary)]">Open email app</a>
-                      <p>Review the draft and press Send, or email support@canadiancmc.com with your username. Never include your password.</p>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="text-center py-4">
-                  <div className="w-16 h-16 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
-                    <CheckCircle size={36} className="text-green-500" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-slate-800 mb-2" role="status">Request received</h3>
-                  <p className="text-sm text-slate-500 leading-relaxed">
-                    If your account has a registered email address, support can reply there.
-                    If you don’t hear back, contact{' '}
-                    <span className="font-semibold text-[var(--color-primary)]">support@canadiancmc.com</span>.
-                  </p>
-                  <button
-                    onClick={() => { setShowForgotModal(false); setForgotSent(false); }}
-                    className="mt-6 w-full py-3 rounded-xl border-2 border-slate-200 text-slate-600 font-semibold text-sm hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-all"
-                  >
-                    Back to Login
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
