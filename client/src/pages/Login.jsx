@@ -7,7 +7,7 @@ import qcareLogo from '../assets/qcare-brand-logo.png';
 
 function Login() {
   const [username, setUsername] = useState('');
-  const resetMessage = `Dear IT team,\r\n\r\nPlease help me reset my QCare password.\r\nUsername: ${username.trim()}`;
+  const resetMessage = `Dear IT team,\r\n\r\nPlease help me reset my QCare password.\r\n𝗨𝘀𝗲𝗿𝗻𝗮𝗺𝗲: ${username.trim()}`;
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
