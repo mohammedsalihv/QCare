@@ -56,6 +56,14 @@ async function sendForgotPasswordEmail(req, res) {
   if (!username || username.length > 128 || /[\x00-\x1f]/.test(username)) {
     return res.status(400).json({ message: 'Enter a valid username.' });
   }
+  const { SMTP_USER, SMTP_FROM, SMTP_HOST, SMTP_PASS } = process.env;
+  const unavailable = [SMTP_USER, SMTP_FROM].some(value =>
+    value?.toLowerCase().includes('noreply@canadiancmc.com'));
+  if (unavailable || !SMTP_HOST?.trim() || !SMTP_USER?.trim() || !SMTP_PASS?.trim()) {
+    return res.status(503).json({
+      message: 'Automatic email is unavailable. Please contact support directly.',
+    });
+  }
   // Respond before lookup and SMTP so timing and errors do not identify accounts.
   res.status(202).json({ message: 'If the account has a registered email, support can reply there.' });
   if (limited('ip:' + req.ip, 60) || limited('user:' + username.toLowerCase(), 3)) return;

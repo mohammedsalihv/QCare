@@ -18,6 +18,8 @@ function Login() {
   const [forgotSent, setForgotSent] = useState(false);
   const [forgotLoading, setForgotLoading] = useState(false);
   const [forgotError, setForgotError] = useState('');
+  const supportDraft = 'mailto:support@canadiancmc.com?subject=QCare%20password%20reset%20request&body=' +
+    encodeURIComponent(`Hello Support,\n\nPlease help me reset my QCare password.\nUsername: ${forgotUsername.trim()}\n\nThank you.`);
   const forgotInputRef = useRef(null);
   const usernameInputRef = useRef(null);
   const passwordInputRef = useRef(null);
@@ -270,7 +272,7 @@ function Login() {
                       </label>
                       <button
                         type="button"
-                        onClick={() => { setShowForgotModal(true); setForgotUsername(''); setForgotSent(false); }}
+                        onClick={() => { setShowForgotModal(true); setForgotUsername(''); setForgotSent(false); setForgotError(''); }}
                         className="text-[13px] font-semibold text-[var(--color-primary)] hover:underline transition-colors focus:outline-none"
                       >
                         Forgot Password?
@@ -441,7 +443,11 @@ function Login() {
                     {forgotLoading ? 'Sending...' : 'Send Reset Request'}
                   </button>
                   {forgotError && (
-                    <p className="mt-3 text-[13px] text-red-500 font-semibold text-center">{forgotError}</p>
+                    <div role="alert" className="mt-4 text-sm text-slate-700">
+                      <p>{forgotError}</p>
+                      <a href={supportDraft} className="inline-block my-2 font-semibold underline text-[var(--color-primary)]">Open email app</a>
+                      <p>Review the draft and press Send, or email support@canadiancmc.com with your username. Never include your password.</p>
+                    </div>
                   )}
                 </>
               ) : (
