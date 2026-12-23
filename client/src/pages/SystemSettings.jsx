@@ -5,34 +5,25 @@ import Table from '../components/Table.jsx';
 import Select from '../components/Select.jsx';
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import { Navigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { useNotification } from '../components/NotificationContext';
-import { ShieldCheck, Database, Server, Lock, Globe, Save, RefreshCcw, Network, Trash2, Edit, History, UserPlus, Play, ChevronRight, Layers, X, Plus } from 'lucide-react';
+import { Database, Server, Save, RefreshCcw, Network, Trash2, Edit, History, UserPlus, Play, ChevronRight, Layers, X, Plus } from 'lucide-react';
 import ADSourceDropdown from '../components/ADSourceDropdown';
 
 const syncDate = value => new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const SystemSettings = () => {
   const initialRole = JSON.parse(localStorage.getItem('userInfo') || '{}').role;
-  const [role] = useState(initialRole);
+  const canManage = ['admin', 'superadmin'].includes(initialRole?.replace(/\s/g, '').toLowerCase());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState(() => { const role = initialRole?.toLowerCase(); return (role === 'superadmin' || role?.includes('admin')) ? 'ldap' : 'global'; });
+  const [activeTab, setActiveTab] = useState('ldap');
   const [ldapLogs, setLdapLogs] = useState([]);
   const [syncing, setSyncing] = useState(false);
   const [expandedLogId, setExpandedLogId] = useState(null);
   const [originalSources, setOriginalSources] = useState(null);
-  const [settings, setSettings] = useState({
-    ldapConfigs: [],
-    minPasswordLength: 8,
-    requireSpecialChar: true,
-    requireNumbers: true,
-    maxLoginAttempts: 5,
-    sessionTimeout: 60,
-    hospitalName: 'CMC Holding',
-    primaryColor: 'var(--color-primary)',
-    allowPublicRegistration: false
-  });
+  const [settings, setSettings] = useState(null);
 
   const isLdapModalOpen = originalSources !== null;
   const [editingLdapIndex, setEditingLdapIndex] = useState(null);
@@ -55,7 +46,7 @@ const SystemSettings = () => {
   const fetchSettings = useCallback(async () => {
     try {
       const { data } = await axios.get('http://192.168.1.160:5000/api/settings', getAuthConfig());
-      setSettings(data);
+      setSettings({ ldapConfigs: data.ldapConfigs || [] });
     } catch {
       showNotification('Failed to load system settings', 'error');
     } finally {
@@ -90,17 +81,12 @@ const SystemSettings = () => {
   };
 
   useEffect(() => {
+    if (!canManage) return;
     const load = async () => { await Promise.all([fetchSettings(), fetchLdapLogs()]); };
     load();
-  }, [fetchSettings, fetchLdapLogs]);
+  }, [canManage, fetchSettings, fetchLdapLogs]);
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setSettings({
-      ...settings,
-      [name]: type === 'checkbox' ? checked : value
-    });
-  };
+  if (!canManage) return <Navigate to="/dashboard" replace />;
 
   const handleLdapChange = (index, e) => {
     const { name, value, type, checked } = e.target;
@@ -120,7 +106,7 @@ const SystemSettings = () => {
   const saveLdapConfig = async () => {
     setSaving(true);
     try {
-      await axios.put('http://192.168.1.160:5000/api/settings', settings, getAuthConfig());
+      await axios.put('http://192.168.1.160:5000/api/settings', { ldapConfigs: settings.ldapConfigs }, getAuthConfig());
       await fetchSettings();
       showNotification('LDAP configuration saved successfully', 'success');
       closeLdapModal(true);
@@ -135,7 +121,7 @@ const SystemSettings = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      await axios.put('http://192.168.1.160:5000/api/settings', settings, getAuthConfig());
+      await axios.put('http://192.168.1.160:5000/api/settings', { ldapConfigs: settings.ldapConfigs }, getAuthConfig());
       showNotification('System settings updated successfully', 'success');
     } catch {
       showNotification('Failed to save settings', 'error');
@@ -152,6 +138,10 @@ const SystemSettings = () => {
         </div>
       </DashboardLayout>
     );
+  }
+
+  if (!settings) {
+    return <DashboardLayout><p>Could not load LDAP settings. <button onClick={fetchSettings}>Retry</button></p></DashboardLayout>;
   }
 
   const openLdapModal = (index = null) => {
@@ -488,65 +478,6 @@ const SystemSettings = () => {
             )}
           </div>
         );
-      case 'security':
-        return (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-              <div className="p-6 border-b border-slate-50 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center text-rose-600">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-800 normal-case tracking-normal">Security Policies</h2>
-                  <p className="text-[12px] text-slate-800 font-semibold normal-case tracking-tighter">Access Control & Password Rules</p>
-                </div>
-              </div>
-
-              <div className="p-6 space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-                  <div className="space-y-4">
-                    <h3 className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal mb-4">Password Requirements</h3>
-                    <Field label="Minimum Length" name="minPasswordLength" type="number" value={settings.minPasswordLength} onChange={handleChange} />
-                    <Checkbox label="Require Special Characters" name="requireSpecialChar" checked={settings.requireSpecialChar} onChange={handleChange} />
-                    <Checkbox label="Require Numbers" name="requireNumbers" checked={settings.requireNumbers} onChange={handleChange} />
-                  </div>
-                  <div className="space-y-4">
-                    <h3 className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal mb-4">Session Management</h3>
-                    <Field label="Max Login Attempts" name="maxLoginAttempts" type="number" value={settings.maxLoginAttempts} onChange={handleChange} />
-                    <Field label="Session Timeout (Minutes)" name="sessionTimeout" type="number" value={settings.sessionTimeout} onChange={handleChange} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      case 'global':
-        return (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-              <div className="p-6 border-b border-slate-50 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-amber-600">
-                  <Globe className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-semibold text-slate-800 normal-case tracking-normal">Global Preferences</h2>
-                  <p className="text-[12px] text-slate-800 font-semibold normal-case tracking-tighter">Branding & System Behavior</p>
-                </div>
-              </div>
-
-              <div className="p-6 space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <Field label="Organization Name" name="hospitalName" value={settings.hospitalName} onChange={handleChange} />
-                  <Field label="Primary Brand Color" name="primaryColor" type="color" value={settings.primaryColor} onChange={handleChange} />
-                  <div className="md:col-span-2">
-                    <Checkbox label="Allow Public User Registration" name="allowPublicRegistration" checked={settings.allowPublicRegistration} onChange={handleChange} />
-                    <p className="text-[12px] text-slate-800 font-semibold font-medium mt-1 ml-9">If enabled, users can create accounts from the login screen without admin intervention.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
       case 'logs': {
         const filteredLogs = selectedLogFilter === 'All' 
           ? ldapLogs 
@@ -775,7 +706,7 @@ const SystemSettings = () => {
         <div className="settings-heading">
           <div>
             <h1 className="text-xl font-semibold text-slate-800 tracking-tight normal-case">System Settings</h1>
-            <p className="text-[13px] text-slate-800 font-semibold normal-case tracking-normal mt-1 opacity-60">Global Application & Security Parameters</p>
+            <p className="text-[13px] text-slate-800 font-semibold normal-case tracking-normal mt-1 opacity-60">LDAP authentication, synchronization and audit history</p>
           </div>
           <button
             onClick={handleSubmit}
@@ -790,21 +721,10 @@ const SystemSettings = () => {
         <div className="settings-layout">
           <div className="settings-side">
             <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm space-y-1">
-              {role?.toLowerCase().includes('admin') && (
-                <SettingsTab icon={Network} label="LDAP / Auth" active={activeTab === 'ldap'} onClick={() => setActiveTab('ldap')} />
-              )}
-              <SettingsTab icon={ShieldCheck} label="Security Policies" active={activeTab === 'security'} onClick={() => setActiveTab('security')} />
-              <SettingsTab icon={Globe} label="Global / Branding" active={activeTab === 'global'} onClick={() => setActiveTab('global')} />
-              {role?.toLowerCase().includes('admin') && (
-                <SettingsTab icon={Database} label="System Logs" active={activeTab === 'logs'} onClick={() => setActiveTab('logs')} />
-              )}
+              <SettingsTab icon={Network} label="LDAP / Auth" active={activeTab === 'ldap'} onClick={() => setActiveTab('ldap')} />
+              <SettingsTab icon={Database} label="System Logs" active={activeTab === 'logs'} onClick={() => setActiveTab('logs')} />
               <ModuleAuditLink className="w-full px-4 py-3 rounded-xl hover:bg-slate-50" />
             </div>
-
-            <aside className="settings-note">
-              <Lock size={16} /><strong>Admin security</strong>
-              <p>Authentication and security changes apply to all users.</p>
-            </aside>
           </div>
 
           <div className="min-w-0 space-y-6">
