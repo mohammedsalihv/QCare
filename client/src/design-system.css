@@ -11,6 +11,8 @@
   --qc-muted: #5e7084;
   --qc-brand: #0f766e;
   --qc-brand-hover: #115e59;
+  --qc-green-fill: linear-gradient(120deg, #237b72, #156b65);
+  --qc-green-hover: linear-gradient(120deg, #196c65, #105b56);
   --qc-brand-soft: #eaf6f3;
   --qc-border: #dce5ed;
   --qc-control-border: #d2dee6;
@@ -112,6 +114,37 @@ button:disabled { cursor: not-allowed; }
 .qc-directory-section-title > span { background: var(--qc-brand-soft); color: var(--qc-brand); }
 .qc-confirm-dialog { color: var(--qc-ink); border-color: var(--qc-border); border-radius: var(--qc-radius-card); box-shadow: var(--qc-shadow-dialog); }
 .qc-confirm-actions .primary { background: var(--qc-brand); border-color: var(--qc-brand); }
+
+/* Keep solid colour tokens for type, icons, borders and fallback fills. */
+@media screen and (forced-colors: none) {
+  :is(.bg-primary, [class~="bg-[var(--color-primary)]"]),
+  :is(button, a):is(.bg-teal-600, .bg-teal-700),
+  .qc-drawer-launcher,
+  .qc-confirm-actions .primary,
+  .qi-submit, .qi-reports article button,
+  .indicator-settings .is-empty button,
+  .ca-workspace .ca-primary,
+  .ca-workspace .audit-planning-footer button.bg-primary,
+  .iw-page .iw-primary, .iw-sidebar .iw-new-report, .ir-submit,
+  .privilege-application .pa-primary,
+  .dl-workspace .dl-primary, .dl-reader-tabs button[aria-pressed="true"],
+  :is(.iw-page, .dl-edit-dialog, .dl-reader) .iw-days button[aria-pressed="true"],
+  .settings-page .ldap-primary, .ldap-switch input:checked + span {
+    background-image: var(--qc-green-fill);
+  }
+
+  :is(button, a):is(.bg-primary, [class~="bg-[var(--color-primary)]"], .bg-teal-600, .bg-teal-700, .qi-submit, .ir-submit, .iw-primary):hover:not(:disabled),
+  .qc-drawer-launcher:is(:hover, :focus-visible),
+  .qc-confirm-actions .primary:hover,
+  .qi-reports article button:hover, .indicator-settings .is-empty button:hover,
+  .ca-workspace .ca-primary:hover, .privilege-application .pa-primary:hover,
+  .iw-workspace .iw-sidebar a.iw-new-report:is(:hover, :focus-visible, :active),
+  .dl-workspace .dl-primary:hover:not(:disabled),
+  .settings-page .ldap-primary:hover:enabled,
+  .qd-refresh:hover {
+    background-image: var(--qc-green-hover);
+  }
+}
 .qc-main .qd-table thead { background: var(--qc-header-bg); }
 .qc-main .qd-table tbody :is(th, td) { font-size: 13px; color: var(--qc-ink); }
 .qc-main .recharts-cartesian-axis-tick-value { fill: var(--qc-muted); font-size: 12px; }
