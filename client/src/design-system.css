@@ -11,8 +11,8 @@
   --qc-muted: #5e7084;
   --qc-brand: #0f766e;
   --qc-brand-hover: #115e59;
-  --qc-green-fill: linear-gradient(120deg, #237b72, #156b65);
-  --qc-green-hover: linear-gradient(120deg, #196c65, #105b56);
+  --qc-green-fill: linear-gradient(105deg, #058366 5%, #104954 95%);
+  --qc-green-hover: linear-gradient(105deg, #066e58 5%, #0b3944 95%);
   --qc-brand-soft: #eaf6f3;
   --qc-border: #dce5ed;
   --qc-control-border: #d2dee6;
