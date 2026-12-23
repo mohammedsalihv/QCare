@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Bell, ChevronDown, PanelRightOpen, Pause, Play, Search } from 'lucide-react';
 import WorkspaceSidebar from './WorkspaceSidebar';
 import useFloatingWorkspaceLauncher from '../hooks/useFloatingWorkspaceLauncher';
-import { availableWorkspaces, workspacePath, matchesToolSearch } from '../utils/workspaces';
+import { availableWorkspaces, workspacePath, matchesToolSearch, isComingSoon } from '../utils/workspaces';
+import ComingSoonTool from './ComingSoonTool';
 import { useNotification } from './NotificationContext';
 import qcareLogo from '../assets/qcare-brand-logo.png';
 import '../navbar.css';
@@ -98,7 +99,7 @@ export default function WorkspaceNav({ user, openProfileDrawer }) {
             event.preventDefault();
             searchBox.current?.querySelector('.qc-header-search-results a')?.focus();
           }
-          if (event.key === 'Enter' && matches.length && searchOpen) {
+          if (event.key === 'Enter' && matches.length && searchOpen && !isComingSoon(matches[0].slug)) {
             event.preventDefault();
             navigate(workspacePath(matches[0].slug));
             setSearch('');
@@ -107,7 +108,11 @@ export default function WorkspaceNav({ user, openProfileDrawer }) {
         }} /><kbd>Ctrl K</kbd></div>
         {searchOpen && search.trim() && <div id="qc-tool-search-results" className="qc-header-search-results" onKeyDown={event => {
           if (event.key === 'Escape') { setSearchOpen(false); searchInput.current?.focus(); }
-        }}><div className="qc-eyebrow">RELATED TOOLS</div>{matches.length ? matches.map(item => <Link key={item.slug} to={workspacePath(item.slug)} onClick={() => { setSearch(''); setSearchOpen(false); }}><span>{item.label}<small>{item.group}</small></span><ArrowUpRight size={16} /></Link>) : <p>No matching tools. Try “incident”, “audit” or “indicator”.</p>}</div>}
+        }}><div className="qc-eyebrow">RELATED TOOLS</div>{matches.length ? matches.map(item =>
+          isComingSoon(item.slug)
+            ? <ComingSoonTool key={item.slug} label={item.label} group={item.group} />
+            : <Link key={item.slug} to={workspacePath(item.slug)} onClick={() => { setSearch(''); setSearchOpen(false); }}><span>{item.label}<small>{item.group}</small></span><ArrowUpRight size={16} /></Link>
+        ) : <p>No matching tools. Try “incident”, “audit” or “indicator”.</p>}</div>}
       </div>
       <Link to="/notifications" className="qc-icon-button" aria-label={`${unread} unread notifications`}><Bell size={20} />{unread > 0 && <span className="qc-notification-dot" />}</Link>
       <button className="qc-navbar-profile" onClick={openProfileDrawer} aria-label="Open my profile"><span className="qc-avatar">{user?.name?.slice(0, 1) || 'Q'}</span><ChevronDown size={14} /></button>

@@ -3,7 +3,8 @@ import ModuleAuditLink from './ModuleAuditLink';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Activity, BookOpen, Building2, ChartNoAxesCombined, ChevronDown, CircleHelp, ClipboardCheck, ClipboardList, Contact, FileCheck, FileText, FolderCheck, GraduationCap, Grid2X2, Heart, House, LogOut, KeyRound, Mail, MapPin, Package, Pill, Search, Settings, ShieldCheck, Stethoscope, TriangleAlert, Truck, UserCheck, Users, Wrench, X } from 'lucide-react';
-import { availableWorkspaces, matchesToolSearch, workspacePath } from '../utils/workspaces';
+import { availableWorkspaces, isComingSoon, matchesToolSearch, workspacePath } from '../utils/workspaces';
+import ComingSoonTool from './ComingSoonTool';
 
 const groupIcons = [ChartNoAxesCombined, ShieldCheck, FolderCheck, Users];
 const icons = {
@@ -45,6 +46,7 @@ export default function WorkspaceSidebar({ user, drawerRef, onSignOut, side = 'r
           const GroupIcon = groupIcons[groups.findIndex(item => item.name === group.name)] || Grid2X2;
           return <section className="qc-directory-section" key={group.name}><div className="qc-directory-section-title"><span><GroupIcon size={21} /></span><div><h3>{group.name}</h3><p>{group.description}</p></div><small>{group.links.length} tools</small></div><div className="qc-directory-links">{group.links.map(([label, slug]) => {
             const Icon = icons[slug] || Package;
+            if (isComingSoon(slug)) return <ComingSoonTool key={slug} label={label} icon={Icon} />;
             const path = workspacePath(slug);
             const active = pathname === path || pathname.startsWith(`${path}/`);
             return <Link key={slug} to={path} onClick={close} aria-current={active ? 'page' : undefined} className={active ? 'is-current' : ''}><Icon size={18} /><span>{label}</span><ChevronDown size={14} /></Link>;
