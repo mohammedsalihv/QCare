@@ -9,6 +9,7 @@
 .iw-primary,.iw-secondary,.iw-icon { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:8px; padding:10px 16px; font-size:13px; font-weight:600; text-decoration:none; cursor:pointer; }
 .iw-page .iw-primary { color:white; background:#0f766e; border:1px solid #0f766e; }
 .iw-page .iw-secondary,.iw-page .iw-icon { background:white; color:#273444; border:1px solid #dce3e9; }
+.iw-page .audit-heading-actions .iw-secondary:is(:hover,:focus-visible):not(:disabled) { background:#eaf6f3; border-color:#91c7bf; color:#075f59; }
 .iw-page .iw-icon { width:40px; height:40px; padding:8px; }
 .iw-page button:disabled { opacity:.45; cursor:not-allowed; }
 .iw-page :is(button,input,textarea):focus-visible { outline:2px solid #0f766e; outline-offset:3px; }
