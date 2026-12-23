@@ -14,6 +14,12 @@ export const workspaces = [
   ] },
 ];
 export const workspacePath = (slug) => `/dashboard/${slug}`;
+// Menu availability only. Existing routes and permissions remain independent.
+const comingSoon = new Set([
+  'deviations', 'experience', 'risks', 'ipc', 'meds', 'cp', 'supplier', 'equipment',
+  'mall-credential', 'user-assignment', 'password-management', 'mail-log',
+]);
+export const isComingSoon = slug => comingSoon.has(slug);
 const searchAliases = {
   'audit-log': 'activity history system logs',
   kpi: 'kpi key performance indicator numerator denominator rate data submission',
