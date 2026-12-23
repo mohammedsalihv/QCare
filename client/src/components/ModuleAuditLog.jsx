@@ -2,6 +2,7 @@ import { StatusBadge } from './Indicators';
 import { useEffect, useState } from 'react';
 import { canViewAudit } from '../utils/auditNavigation';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, RefreshCw } from 'lucide-react';
 import axios from 'axios';
 import ListToolbar from './ListToolbar';
 import Table from './Table';
@@ -31,7 +32,25 @@ export default function ModuleAuditLog({ moduleKey, embedded = false, backPath }
     return () => { clearTimeout(timer); controller.abort(); };
   }, [allowed, moduleKey, query, revision]);
   if (moduleKey === 'privileges') return <PrivilegeAuditLog allowed={allowed} query={query} change={change} result={result} loading={loading} error={error} refresh={() => setRevision(value => value + 1)} setPage={page => setQuery(value => ({ ...value, page }))} />;
-  return <div className="iw-page iw-register"><header className="iw-heading">{embedded ? <h2>System activity</h2> : <div><h1>{module ? module.label + ' · Audit log' : 'Module audit logs'}</h1><p>Server-recorded actions, outcomes and connection details. Times shown in UAE time.</p>{module?.pages[0] && <Link to={backPath || '/dashboard/' + module.pages[0]}>Back to {module.label}</Link>}</div>}<button className="iw-secondary" disabled={loading || !allowed} onClick={() => setRevision(v => v + 1)}>Refresh</button></header>
+  return <div className="iw-page iw-register">
+    <header className="iw-heading">
+      {embedded ? <h2>System activity</h2> : (
+        <div>
+          <h1>{module ? module.label + ' · Audit log' : 'Module audit logs'}</h1>
+          <p>Server-recorded actions, outcomes and connection details. Times shown in UAE time.</p>
+        </div>
+      )}
+      <div className="audit-heading-actions flex flex-wrap items-center gap-2">
+        {!embedded && module?.pages[0] && (
+          <Link className="iw-secondary" to={moduleKey === 'settings' ? '/dashboard/settings' : backPath || '/dashboard/' + module.pages[0]}>
+            <ArrowLeft size={16} aria-hidden="true" />Back to {module.label}
+          </Link>
+        )}
+        <button className="iw-secondary" disabled={loading || !allowed} onClick={() => setRevision(v => v + 1)}>
+          <RefreshCw size={16} aria-hidden="true" />Refresh
+        </button>
+      </div>
+    </header>
     {!allowed ? <p role="alert">You do not have access to this audit log.</p> : <section className="iw-card">
       <ListToolbar list={{ query, change }} searchLabel="Search user, record ID, IP address or request" statuses={['Success', 'Failed', 'Denied', 'Interrupted', 'Pending']} sorts={[{ value: 'timestamp', label: 'Event time' }, { value: 'actorName', label: 'User' }, { value: 'module', label: 'Module' }, { value: 'outcome', label: 'Outcome' }]} extraFilters={moduleKey ? [] : [{ key: 'module', label: 'Filter by module', allLabel: 'All permitted modules', options: permitted.map(item => ({ value: item.key, label: item.label })) }]}/>
       {error && <p role="alert" className="iw-error">{error}</p>}
