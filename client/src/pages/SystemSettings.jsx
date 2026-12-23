@@ -1,13 +1,16 @@
-import { StatusBadge } from '../components/Indicators';
+import './SystemSettings.css';
+import { RequiredMark, StatusBadge } from '../components/Indicators';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import Table from '../components/Table.jsx';
 import Select from '../components/Select.jsx';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
 import { useNotification } from '../components/NotificationContext';
-import { ShieldCheck, Database, Server, Lock, Globe, Save, RefreshCcw, Network, Trash2, Edit, History, UserPlus, Play, ChevronRight, Info, Layers, X, Plus, ArrowUpRight } from 'lucide-react';
+import { ShieldCheck, Database, Server, Lock, Globe, Save, RefreshCcw, Network, Trash2, Edit, History, UserPlus, Play, ChevronRight, Layers, X, Plus } from 'lucide-react';
 import ADSourceDropdown from '../components/ADSourceDropdown';
+
+const syncDate = value => new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Dubai', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const SystemSettings = () => {
   const initialRole = JSON.parse(localStorage.getItem('userInfo') || '{}').role;
@@ -18,7 +21,7 @@ const SystemSettings = () => {
   const [ldapLogs, setLdapLogs] = useState([]);
   const [syncing, setSyncing] = useState(false);
   const [expandedLogId, setExpandedLogId] = useState(null);
-  const [ldapEditModes, setLdapEditModes] = useState({});
+  const [originalSources, setOriginalSources] = useState(null);
   const [settings, setSettings] = useState({
     ldapConfigs: [],
     minPasswordLength: 8,
@@ -31,7 +34,7 @@ const SystemSettings = () => {
     allowPublicRegistration: false
   });
 
-  const [isLdapModalOpen, setIsLdapModalOpen] = useState(false);
+  const isLdapModalOpen = originalSources !== null;
   const [editingLdapIndex, setEditingLdapIndex] = useState(null);
   const [ldapModalTab, setLdapModalTab] = useState('configuration');
   const [testingConnection, setTestingConnection] = useState(false);
@@ -40,34 +43,34 @@ const SystemSettings = () => {
 
   const { showNotification } = useNotification();
 
-  const getAuthConfig = () => {
+  const getAuthConfig = useCallback(() => {
     const userInfo = localStorage.getItem('userInfo');
     if (!userInfo) return {};
     const { token } = JSON.parse(userInfo);
     return {
       headers: { Authorization: `Bearer ${token}` },
     };
-  };
+  }, []);
 
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async () => {
     try {
       const { data } = await axios.get('http://192.168.1.160:5000/api/settings', getAuthConfig());
       setSettings(data);
-    } catch (err) {
+    } catch {
       showNotification('Failed to load system settings', 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [getAuthConfig, showNotification]);
 
-  const fetchLdapLogs = async () => {
+  const fetchLdapLogs = useCallback(async () => {
     try {
       const { data } = await axios.get('http://192.168.1.160:5000/api/settings/ldap-logs', getAuthConfig());
       setLdapLogs(data);
     } catch (err) {
       console.error('Failed to load LDAP logs', err);
     }
-  };
+  }, [getAuthConfig]);
 
   const handleTriggerSync = async (configId = null) => {
     setSyncing(true);
@@ -87,9 +90,9 @@ const SystemSettings = () => {
   };
 
   useEffect(() => {
-    fetchSettings();
-    fetchLdapLogs();
-  }, []);
+    const load = async () => { await Promise.all([fetchSettings(), fetchLdapLogs()]); };
+    load();
+  }, [fetchSettings, fetchLdapLogs]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -109,41 +112,19 @@ const SystemSettings = () => {
     setSettings({ ...settings, ldapConfigs: newConfigs });
   };
 
-  const addLdapConfig = () => {
-    const newConfigs = [...(settings.ldapConfigs || [])];
-    newConfigs.push({
-      configName: `AD Config ${newConfigs.length + 1}`,
-      ldapEnabled: false,
-      ldapUrl: '',
-      ldapPort: 389,
-      ldapBaseDN: '',
-      ldapBindDN: '',
-      ldapBindPassword: '',
-      ldapUserFilter: '(sAMAccountName={{username}})',
-      ldapEmailField: 'mail',
-      ldapNameField: 'displayName',
-      syncBlockedUsers: false
-    });
-    setSettings({ ...settings, ldapConfigs: newConfigs });
-  };
-
   const removeLdapConfig = (index) => {
     const newConfigs = settings.ldapConfigs.filter((_, i) => i !== index);
     setSettings({ ...settings, ldapConfigs: newConfigs });
   };
 
-  const toggleLdapEdit = (index) => {
-    setLdapEditModes(prev => ({ ...prev, [index]: !prev[index] }));
-  };
-
-  const saveLdapConfig = async (index) => {
+  const saveLdapConfig = async () => {
     setSaving(true);
     try {
       await axios.put('http://192.168.1.160:5000/api/settings', settings, getAuthConfig());
+      await fetchSettings();
       showNotification('LDAP configuration saved successfully', 'success');
-      toggleLdapEdit(index);
-      closeLdapModal();
-    } catch (err) {
+      closeLdapModal(true);
+    } catch {
       showNotification('Failed to save LDAP configuration', 'error');
     } finally {
       setSaving(false);
@@ -156,7 +137,7 @@ const SystemSettings = () => {
     try {
       await axios.put('http://192.168.1.160:5000/api/settings', settings, getAuthConfig());
       showNotification('System settings updated successfully', 'success');
-    } catch (err) {
+    } catch {
       showNotification('Failed to save settings', 'error');
     } finally {
       setSaving(false);
@@ -174,10 +155,10 @@ const SystemSettings = () => {
   }
 
   const openLdapModal = (index = null) => {
+    setOriginalSources(settings.ldapConfigs || []);
     if (index !== null) {
       setEditingLdapIndex(index);
     } else {
-      setEditingLdapIndex(null);
       const newConfigs = [...(settings.ldapConfigs || [])];
       newConfigs.push({
         configName: '',
@@ -198,12 +179,12 @@ const SystemSettings = () => {
       setSettings({ ...settings, ldapConfigs: newConfigs });
       setEditingLdapIndex(newConfigs.length - 1);
     }
-    setIsLdapModalOpen(true);
     setLdapModalTab('configuration');
   };
 
-  const closeLdapModal = () => {
-    setIsLdapModalOpen(false);
+  const closeLdapModal = (saved = false) => {
+    if (!saved) setSettings(prev => ({ ...prev, ldapConfigs: originalSources }));
+    setOriginalSources(null);
     setEditingLdapIndex(null);
   };
 
@@ -233,181 +214,108 @@ const SystemSettings = () => {
     switch (activeTab) {
       case 'ldap':
         return (
-          <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6">
-            <div className="bg-white rounded-2xl border border-slate-100 shadow-xl shadow-slate-200/50 overflow-hidden relative">
-              <div className="p-8 border-b border-slate-50 flex items-center justify-between bg-slate-50/30">
+          <div className="ldap-panel">
+            <section className="ldap-sources" aria-label="LDAP sources">
+              <header className="ldap-heading">
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-800 normal-case tracking-tight">LDAP Configurations</h2>
-                  <p className="text-[12px] text-slate-800 font-semibold normal-case tracking-normal mt-1">Manage multiple authentication sources & synchronization schedules</p>
+                  <h2>LDAP authentication</h2>
+                  <p>Manage directory connections and automatic user imports.</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => openLdapModal()}
-                    className="flex items-center justify-between gap-4 px-6 py-4 bg-primary hover:bg-primary text-white rounded-md font-semibold transition-all shadow-lg shadow-none active:scale-95 group text-sm"
-                  >
-                    <div className="flex items-center gap-3">
-                      <Plus className="w-5 h-5" />
-                      <span>Create LDAP Configuration</span>
-                    </div>
-                    <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                <div className="ldap-buttons">
+                  <button className="ldap-btn" onClick={() => handleTriggerSync()} disabled={syncing}>
+                    <UserPlus size={16} />{syncing ? 'Importing…' : 'Import users'}
                   </button>
-                  <button
-                    onClick={handleTriggerSync}
-                    disabled={syncing}
-                    className="flex items-center justify-between gap-4 px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold rounded-md transition-all shadow-md active:scale-95 group text-sm border border-slate-200"
-                  >
-                    <div className="flex items-center gap-3">
-                      <UserPlus className="w-5 h-5 text-slate-800 font-semibold" />
-                      <span>Import Users</span>
-                    </div>
-                    <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform text-slate-800 font-semibold" />
+                  <button className="ldap-btn ldap-primary" onClick={() => openLdapModal()}>
+                    <Plus size={17} />Add source
                   </button>
                 </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <Table className="w-full text-left border-collapse">
+              </header>
+              {!settings.ldapConfigs?.length ? (
+                <div className="ldap-empty"><Network size={28} />No LDAP sources configured</div>
+              ) : (
+                <Table className="ldap-table" aria-label="Directory sources">
                   <thead>
-                    <tr className="bg-slate-100/50">
-                      <th className="py-5 px-8 text-[12px] font-semibold text-slate-800 tracking-normal border-b-2 border-slate-200">Name</th>
-                      <th className="py-5 px-8 text-[12px] font-semibold text-slate-800 tracking-normal border-b-2 border-slate-200">URL</th>
-                      <th className="py-5 px-8 text-[12px] font-semibold text-slate-800 tracking-normal border-b-2 border-slate-200">Schedule Frequency</th>
-                      <th className="py-5 px-8 text-[12px] font-semibold text-slate-800 tracking-normal border-b-2 border-slate-200">Next Execution</th>
-                      <th className="py-5 px-8 text-[12px] font-semibold text-slate-800 tracking-normal border-b-2 border-slate-200 text-center">Status</th>
-                      <th className="py-5 px-8 text-[12px] font-semibold text-slate-800 tracking-normal border-b-2 border-slate-200 text-center">Schedule</th>
-                      <th className="py-5 px-8 text-[12px] font-semibold text-slate-800 tracking-normal border-b-2 border-slate-200 text-right pr-8">Actions</th>
-                    </tr>
+                    <tr><th>Directory source</th><th>Schedule</th><th>Next sync</th><th>Sync status</th><th>Actions</th></tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-50">
-                    {(!settings.ldapConfigs || settings.ldapConfigs.length === 0) ? (
-                      <tr>
-                        <td colSpan="7" className="py-20 text-center">
-                          <div className="flex flex-col items-center gap-4 opacity-20">
-                            <Network size={48} />
-                            <span className="text-[12px] font-semibold normal-case tracking-normal">No LDAP sources configured</span>
-                          </div>
-                        </td>
-                      </tr>
-                    ) : (
-                      settings.ldapConfigs.map((config, index) => (
-                        <tr key={index} className="hover:bg-slate-50/50 transition-colors group">
-                          <td className="py-6 px-8 whitespace-nowrap">
-                            <div className="flex items-center gap-3">
-                              <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-800 group-hover:bg-primary group-hover:text-white transition-all">
-                                <Server size={14} />
-                              </div>
-                              <span className="text-[13px] font-semibold text-slate-800 normal-case tracking-tight">{config.configName}</span>
+                  <tbody>
+                    {settings.ldapConfigs.map((config, index) => {
+                      const name = config.configName || 'Unnamed source';
+                      return (
+                        <tr key={config._id || index}>
+                          <td>
+                            <div className="ldap-source">
+                              <Server size={18} />
+                              <div><strong>{name}</strong><small>{config.ldapUrl || 'Not configured'}</small></div>
                             </div>
                           </td>
-                          <td className="py-6 px-8">
-                            <span className="px-3 py-1.5 bg-slate-100 rounded-lg text-[12px] font-semibold text-slate-800 font-mono tracking-tight">
-                              {config.ldapUrl || 'Not configured'}
-                            </span>
-                          </td>
-                          <td className="py-6 px-8">
-                            <span className="text-[12px] font-semibold text-slate-800">{config.scheduleFrequency || 'Daily'}</span>
-                          </td>
-                          <td className="py-6 px-8">
-                            <div className="flex flex-col">
-                              <span className="text-[12px] font-semibold text-slate-800">
-                                {config.nextExecutionTime ? new Date(config.nextExecutionTime).toLocaleString() : 'Not scheduled'}
-                              </span>
-                              <span className="text-[12px] text-slate-800 font-semibold normal-case mt-0.5">
-                                Last: {config.lastExecutionDate ? new Date(config.lastExecutionDate).toLocaleDateString() : 'Never'}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="py-6 px-8 text-center">
-                            <StatusBadge value={config.executionStatus || 'Idle'}>{config.executionStatus || 'Idle'}</StatusBadge>
-                          </td>
-                          <td className="py-6 px-8 text-center">
-                            <label className="relative inline-flex items-center cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={config.scheduleEnabled}
-                                onChange={(e) => handleLdapChange(index, { target: { name: 'scheduleEnabled', value: e.target.checked, type: 'checkbox', checked: e.target.checked } })}
-                                className="sr-only peer"
-                              />
-                              <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                          <td data-label="Schedule">
+                            <label className="ldap-switch">
+                              <input type="checkbox" role="switch" aria-label={'Schedule for ' + name}
+                                name="scheduleEnabled" checked={!!config.scheduleEnabled}
+                                onChange={event => handleLdapChange(index, event)} />
+                              <span aria-hidden="true" />
+                              {config.scheduleEnabled ? config.scheduleFrequency || 'Daily' : 'Off'}
                             </label>
                           </td>
-                          <td className="py-6 px-8 text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <button
-                                onClick={() => handleTriggerSync(config._id)}
-                                disabled={syncing}
-                                title="Sync this AD"
-                                className="w-9 h-9 rounded-md bg-white border border-slate-100 text-slate-800 font-semibold flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-all shadow-sm disabled:opacity-50"
-                              >
-                                <RefreshCcw size={14} className={syncing ? "animate-spin text-emerald-600 hover:text-white" : "text-slate-800 font-semibold"} />
+                          <td data-label="Next sync">
+                            <div>{config.nextExecutionTime ? syncDate(config.nextExecutionTime) : 'Not scheduled'}
+                              <small>Last sync · {config.lastExecutionDate ? syncDate(config.lastExecutionDate) : 'Never'}</small>
+                            </div>
+                          </td>
+                          <td data-label="Sync status"><StatusBadge value={config.executionStatus || 'Idle'} /></td>
+                          <td data-label="Actions">
+                            <div className="ldap-buttons">
+                              <button className="ldap-btn" disabled={syncing || !config._id} title="Sync now" aria-label={'Sync ' + name} onClick={() => handleTriggerSync(config._id)}>
+                                <RefreshCcw size={16} className={syncing ? 'animate-spin' : ''} />
                               </button>
-                              <button onClick={() => setActiveTab('logs')} className="w-9 h-9 rounded-md bg-white border border-slate-100 text-slate-800 font-semibold flex items-center justify-center hover:bg-white hover:text-white transition-all shadow-sm">
-                                <History size={14} />
+                              <button className="ldap-btn" title="Sync history" aria-label={'Sync history for ' + name}
+                                onClick={() => { setSelectedLogFilter(config.configName || 'All'); setActiveTab('logs'); }}>
+                                <History size={16} />
                               </button>
-                              <button onClick={() => openLdapModal(index)} className="w-9 h-9 rounded-md bg-white border border-slate-100 text-slate-800 font-semibold flex items-center justify-center hover:bg-white hover:text-white transition-all shadow-sm">
-                                <Edit size={14} />
-                              </button>
-                              <button onClick={() => removeLdapConfig(index)} className="w-9 h-9 rounded-md bg-white border border-slate-100 text-slate-800 font-semibold flex items-center justify-center hover:bg-rose-600 hover:text-white transition-all shadow-sm">
-                                <Trash2 size={14} />
-                              </button>
+                              <button className="ldap-btn" title="Edit source" aria-label={'Edit ' + name} onClick={() => openLdapModal(index)}><Edit size={16} /></button>
+                              <button className="ldap-btn ldap-remove" title="Remove source" aria-label={'Remove ' + name} onClick={() => removeLdapConfig(index)}><Trash2 size={16} /></button>
                             </div>
                           </td>
                         </tr>
-                      ))
-                    )}
+                      );
+                    })}
                   </tbody>
                 </Table>
-              </div>
-            </div>
-
-            {/* Pagination / Item Count Footnote */}
-            <div className="flex items-center justify-between px-4 opacity-50">
-              <span className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Showing {settings.ldapConfigs?.length || 0} Sources</span>
-              <div className="flex items-center gap-4 text-[12px] font-semibold text-slate-800 normal-case tracking-normal">
-                <span>10 items per page</span>
-              </div>
-            </div>
+              )}
+              <footer>{settings.ldapConfigs?.length || 0} {settings.ldapConfigs?.length === 1 ? 'source' : 'sources'} · Times shown in UAE time</footer>
+            </section>
 
             {/* LDAP Configuration Modal */}
             {isLdapModalOpen && (
-              <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 sm:p-10 bg-white/80 backdrop-blur-md animate-in fade-in duration-300">
-                <div className="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col max-h-[90vh]">
+              <div className="ldap-overlay" onKeyDown={event => { if (event.key === 'Escape' && !saving) closeLdapModal(); }}>
+                <div className="ldap-dialog" role="dialog" aria-modal="true" aria-labelledby="ldap-dialog-title">
 
                   {/* Modal Header */}
-                  <div className="p-8 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+                  <div className="ldap-dialog-header">
                     <div>
-                      <h3 className="text-xl font-semibold text-slate-800 normal-case tracking-tight">
-                        {editingLdapIndex !== null ? 'Edit LDAP Configuration' : 'Create LDAP Configuration'}
+                      <h3 id="ldap-dialog-title">
+                        {editingLdapIndex < originalSources.length ? 'Edit LDAP source' : 'Add LDAP source'}
                       </h3>
-                      <p className="text-[13px] font-semibold text-slate-800 normal-case tracking-normal mt-1">Configure active directory connectivity and mapping</p>
+                      <p>Set up the directory connection and map user attributes.</p>
                     </div>
-                    <button onClick={closeLdapModal} className="w-10 h-10 rounded-2xl bg-white border border-slate-200 text-slate-800 font-semibold hover:text-slate-800 hover:rotate-90 transition-all flex items-center justify-center">
+                    <button disabled={saving} onClick={() => closeLdapModal()} aria-label="Close" className="ldap-btn">
                       <X size={20} />
                     </button>
                   </div>
 
                   {/* Modal Tabs */}
-                  <div className="px-8 pt-6 flex items-center gap-8 border-b border-slate-100 bg-white">
-                    <button
-                      onClick={() => setLdapModalTab('configuration')}
-                      className={`pb-4 text-[12px] font-semibold normal-case tracking-normal transition-all relative ${ldapModalTab === 'configuration' ? 'text-slate-800' : 'text-slate-800 font-semibold hover:text-slate-800'}`}
-                    >
-                      Configuration
-                      {ldapModalTab === 'configuration' && <div className="absolute bottom-0 left-0 w-full h-1 bg-primary rounded-t-full"></div>}
-                    </button>
-                    <button
-                      onClick={() => setLdapModalTab('mapping')}
-                      className={`pb-4 text-[12px] font-semibold normal-case tracking-normal transition-all relative ${ldapModalTab === 'mapping' ? 'text-slate-800' : 'text-slate-800 font-semibold hover:text-slate-800'}`}
-                    >
-                      Mapping
-                      {ldapModalTab === 'mapping' && <div className="absolute bottom-0 left-0 w-full h-1 bg-primary rounded-t-full"></div>}
-                    </button>
+                  <div className="ldap-tabs">
+                    {['configuration', 'mapping'].map(tab => (
+                      <button key={tab} aria-pressed={ldapModalTab === tab} onClick={() => setLdapModalTab(tab)}>
+                        {tab === 'configuration' ? 'Connection' : 'Attribute mapping'}
+                      </button>
+                    ))}
                   </div>
 
                   {/* Modal Body */}
-                  <div className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+                  <div className="ldap-body custom-scrollbar">
                     {ldapModalTab === 'configuration' ? (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                      <div className="ldap-fields grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="flex items-center justify-between md:col-span-2 p-4 bg-slate-50 border border-slate-100 rounded-2xl mb-2">
                           <div className="flex flex-col">
                             <span className="text-[13px] font-semibold text-slate-800 normal-case tracking-tight">Enable Authentication Source</span>
@@ -427,8 +335,8 @@ const SystemSettings = () => {
                           onChange={(e) => handleLdapChange(editingLdapIndex, e)}
                           placeholder="e.g. Corporate AD"
                         />
-                        <div className="flex gap-4">
-                          <div className="flex-[3]">
+                        <div className="grid grid-cols-[minmax(0,1fr)_90px] gap-3">
+                          <div className="min-w-0">
                             <Field
                               label="Server Host/URL *"
                               name="ldapUrl"
@@ -447,15 +355,6 @@ const SystemSettings = () => {
                               placeholder="389"
                             />
                           </div>
-                        </div>
-                        <div className="md:col-span-2 py-4 border-y border-slate-50 bg-slate-50/50 -mx-8 px-8 my-2">
-                          <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal mb-4 flex items-center gap-2">
-                            <Info size={12} className="text-slate-800" />
-                            Configure multiple LDAP servers for failover and load balancing.
-                          </p>
-                          <button className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal flex items-center gap-1.5 hover:bg-slate-100 px-3 py-1.5 rounded-lg transition-all">
-                            + Add URL
-                          </button>
                         </div>
                         <Field
                           label="Base DN *"
@@ -563,24 +462,24 @@ const SystemSettings = () => {
                   </div>
 
                   {/* Modal Footer */}
-                  <div className="p-8 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                  <div className="ldap-footer">
                     <button
                       onClick={handleTestConnection}
                       disabled={testingConnection}
-                      className="flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-800 font-semibold rounded-xl text-[12px] normal-case tracking-normal hover:bg-slate-100 transition-all disabled:opacity-50"
+                      className="ldap-btn"
                     >
                       {testingConnection ? <RefreshCcw size={16} className="animate-spin text-slate-800" /> : <Play size={16} className="text-emerald-500" />}
                       Test Connection
                     </button>
                     <div className="flex items-center gap-3">
-                      <button onClick={closeLdapModal} className="px-8 py-3 text-slate-800 font-semibold text-[12px] normal-case tracking-normal hover:text-slate-800 transition-all">Cancel</button>
+                      <button disabled={saving} onClick={() => closeLdapModal()} className="ldap-btn">Cancel</button>
                       <button
-                        onClick={() => saveLdapConfig(editingLdapIndex)}
+                        onClick={saveLdapConfig}
                         disabled={saving}
-                        className="px-8 py-3 bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal hover:bg-primary shadow-xl shadow-[#040404]/20 active:scale-95 transition-all flex items-center gap-2"
+                        className="ldap-btn ldap-primary"
                       >
                         {saving && <RefreshCcw size={16} className="animate-spin" />}
-                        Update
+                        {saving ? 'Saving…' : 'Save source'}
                       </button>
                     </div>
                   </div>
@@ -648,7 +547,7 @@ const SystemSettings = () => {
             </div>
           </div>
         );
-      case 'logs':
+      case 'logs': {
         const filteredLogs = selectedLogFilter === 'All' 
           ? ldapLogs 
           : ldapLogs.filter(log => log.syncedConfigs && log.syncedConfigs.includes(selectedLogFilter));
@@ -864,6 +763,7 @@ const SystemSettings = () => {
             </div>
           </div>
         );
+      }
       default:
         return null;
     }
@@ -871,8 +771,8 @@ const SystemSettings = () => {
 
   return (
     <DashboardLayout>
-      <div className="flex flex-col gap-6 w-full max-w-[1600px] mx-auto min-h-[calc(100vh-160px)] px-2">
-        <div className="flex items-center justify-between">
+      <div className="settings-page flex flex-col gap-6 w-full max-w-[1600px] mx-auto min-h-[calc(100vh-160px)] px-2">
+        <div className="settings-heading">
           <div>
             <h1 className="text-xl font-semibold text-slate-800 tracking-tight normal-case">System Settings</h1>
             <p className="text-[13px] text-slate-800 font-semibold normal-case tracking-normal mt-1 opacity-60">Global Application & Security Parameters</p>
@@ -880,15 +780,15 @@ const SystemSettings = () => {
           <button
             onClick={handleSubmit}
             disabled={saving}
-            className="flex items-center gap-3 px-6 py-3 bg-primary text-white rounded-md text-sm font-semibold transition-all shadow-lg shadow-none hover:bg-primary active:scale-95 disabled:opacity-50"
+            className="ldap-btn ldap-primary"
           >
             {saving ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{saving ? 'Saving...' : 'Save All Changes'}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          <div className="lg:col-span-1 space-y-4 lg:sticky lg:top-28">
+        <div className="settings-layout">
+          <div className="settings-side">
             <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm space-y-1">
               {role?.toLowerCase().includes('admin') && (
                 <SettingsTab icon={Network} label="LDAP / Auth" active={activeTab === 'ldap'} onClick={() => setActiveTab('ldap')} />
@@ -901,19 +801,13 @@ const SystemSettings = () => {
               <ModuleAuditLink className="w-full px-4 py-3 rounded-xl hover:bg-slate-50" />
             </div>
 
-            <div className="bg-gradient-to-br from-slate-900 to-slate-800 p-6 rounded-2xl text-white relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 -mr-16 -mt-16 bg-white/10 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-700"></div>
-              <div className="relative z-10">
-                <Lock className="w-6 h-6 text-[var(--color-primary)] mb-3" />
-                <h3 className="text-[12px] font-semibold normal-case tracking-normal mb-2">Admin Security</h3>
-                <p className="text-[12px] text-slate-800 font-semibold leading-relaxed opacity-80">
-                  Changes to these parameters affect all users globally. Proceed with caution when modifying authentication or security policies.
-                </p>
-              </div>
-            </div>
+            <aside className="settings-note">
+              <Lock size={16} /><strong>Admin security</strong>
+              <p>Authentication and security changes apply to all users.</p>
+            </aside>
           </div>
 
-          <div className="lg:col-span-2 space-y-6">
+          <div className="min-w-0 space-y-6">
             {renderTabContent()}
           </div>
         </div>
@@ -926,20 +820,18 @@ const SettingsTab = ({ icon: Icon, label, active, onClick, disabled }) => (
   <button
     onClick={onClick}
     disabled={disabled}
-    className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-300 ${active
-        ? 'bg-primary text-white shadow-lg shadow-black/10'
-        : 'text-slate-800 font-semibold hover:bg-slate-50 hover:text-slate-800'
-      }  ${disabled ? 'opacity-30 cursor-not-allowed' : ''}`}>
-    <Icon className={`w-4 h-4 ${active ? 'text-[var(--color-primary)]' : 'text-slate-800 font-semibold'}`} />
+    className="settings-tab" aria-current={active ? 'page' : undefined}>
+    {React.createElement(Icon, { size: 17 })}
     <span className="text-[12px] font-semibold normal-case tracking-normal">{label}</span>
   </button>
 );
 
 const Field = ({ label, name, value, onChange, type = 'text', placeholder, disabled }) => (
   <div className={`space-y-1.5 ${disabled ? 'opacity-50' : ''}`}>
-    <label className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal ml-1">{label}</label>
+    <label className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal ml-1" htmlFor={name}>{label.endsWith(' *') ? <>{label.slice(0, -2)} <RequiredMark /></> : label}</label>
     <input
       type={type}
+      id={name}
       name={name}
       value={value}
       onChange={onChange}
@@ -956,6 +848,7 @@ const Checkbox = ({ label, name, checked, onChange, disabled }) => (
       <input
         type="checkbox"
         name={name}
+        aria-label={label || 'Enable authentication source'}
         checked={checked}
         onChange={onChange}
         disabled={disabled}
