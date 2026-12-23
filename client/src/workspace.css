@@ -462,6 +462,38 @@ html:has(.qc-feature-drawer[open]) { overflow: hidden; }
 .qc-directory-section-title { gap: 9px; margin-bottom: 12px; }
 .qc-directory-section-title h3 { font-size: 15px; font-weight: 700; line-height: 1.4; color: #1e293b; }
 .qc-directory-links { grid-template-columns: 1fr; gap: 5px; }
+.qc-coming-tool:disabled {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 13px;
+  background: transparent;
+  border: 0;
+  color: #59697c;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: not-allowed;
+  opacity: 1;
+}
+.qc-coming-tool > svg { flex-shrink: 0; }
+.qc-coming-tool > span:first-of-type { overflow-wrap: anywhere; }
+.qc-coming-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  white-space: nowrap;
+  padding: 4px 8px;
+  border-radius: 20px;
+  background: #eef2f6;
+  color: #485b70;
+  font-size: 11px;
+  font-weight: 500;
+}
+.qc-header-search-results .qc-coming-tool { padding: 12px 9px; }
 .qc-directory-links a { min-height: 50px; }
 .qc-feature-drawer footer { flex-wrap: wrap; gap: 16px; padding: 18px 20px max(18px, env(safe-area-inset-bottom)); }
 .qc-drawer-signout { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #9f3c35; }
