@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import { RequiredMark } from '../Indicators';
 import React, { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
@@ -66,7 +67,7 @@ export default function AuditPlanningDialog({ templates, onSchedule, onClose, in
             <div className="rounded-2xl border border-slate-200 p-4 sm:p-5 min-w-0"><AuditDatePlanner value={plan} onChange={value => { setPlan(value); setError(''); }} disabled={busy} /></div>
           </div>
         </div>
-        <footer className="audit-planning-footer"><div className="min-w-0 text-xs text-slate-500"><p className="flex items-center gap-1 text-slate-700"><MapPin size={13} /><span className="truncate">{lists.locations.find(l => l._id === details.location)?.name || 'Location required'}</span><span className="shrink-0">· {plan.dates.length} date{plan.dates.length !== 1 ? 's' : ''}</span></p><p className="hidden sm:block mt-1">Drag the lower-right corner to resize the form.</p></div><div className="flex gap-2 shrink-0"><button type="button" disabled={busy} onClick={onClose} className="px-4 py-2 rounded-xl border border-slate-200 text-sm">Cancel</button><button disabled={busy || loading || !available.length || !lists.locations.length} className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold disabled:opacity-40">{busy ? 'Saving…' : directPublish ? (audit ? 'Save schedule' : 'Schedule audit') : audit ? 'Submit changes for approval' : 'Submit for approval'}</button></div></footer>
+        <footer className="audit-planning-footer"><div className="min-w-0 text-xs text-slate-500"><p className="flex items-center gap-1 text-slate-700"><MapPin size={13} /><span className="truncate">{lists.locations.find(l => l._id === details.location)?.name || 'Location required'}</span><span className="shrink-0">· {plan.dates.length} date{plan.dates.length !== 1 ? 's' : ''}</span></p><p className="hidden sm:block mt-1">Drag the lower-right corner to resize the form.</p></div><div className="flex gap-2 shrink-0"><button type="button" disabled={busy} onClick={onClose} className="px-4 py-2 rounded-xl border border-slate-200 text-sm">Cancel</button><Permit action={audit ? 'scheduleEdit' : 'schedule'}><button disabled={busy || loading || !available.length || !lists.locations.length} className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold disabled:opacity-40">{busy ? 'Saving…' : directPublish ? (audit ? 'Save schedule' : 'Schedule audit') : audit ? 'Submit changes for approval' : 'Submit for approval'}</button></Permit></div></footer>
       </form>
     </section>
   </div>;

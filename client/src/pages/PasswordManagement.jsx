@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
 import Table from '../components/Table.jsx';
@@ -22,7 +23,8 @@ import {
 
 import { useActionAllowed } from '../hooks/useModuleVisibility';
 const PasswordManagement = () => {
-  const canEdit = useActionAllowed('password-management', 'edit');
+  const canEdit = useActionAllowed('password-management', 'reset');
+  const canConfigure = useActionAllowed('password-management', 'policy');
   const [users, setUsers] = useState([
     { id: 1, name: 'Dr. Sarah Wilson', username: 's.wilson', email: 's.wilson@cmcholding.local', authSource: 'LDAP', forceReset: false, lastChanged: '2026-03-12' },
     { id: 2, name: 'Mohammed Salih', username: 'm.salih', email: 'm.salih@cmcholding.local', authSource: 'Local', forceReset: false, lastChanged: '2026-05-20' },
@@ -67,14 +69,14 @@ const PasswordManagement = () => {
   };
 
   const handlePolicyChange = (e) => {
-    if (!canEdit) return;
+    if (!canConfigure) return;
     const value = e.target.type === 'checkbox' ? e.target.checked : parseInt(e.target.value);
     setPolicy({ ...policy, [e.target.name]: value });
   };
 
   const handleSavePolicy = (e) => {
     e.preventDefault();
-    if (!canEdit) return;
+    if (!canConfigure) return;
     alert('Security and password validation policies saved successfully!');
   };
 
@@ -161,7 +163,7 @@ const PasswordManagement = () => {
                         </td>
                         <td className="px-6 py-4 text-[13px] text-slate-600 font-mono font-semibold">{user.lastChanged}</td>
                         <td className="px-6 py-4">
-                           <button 
+                           <Permit action="reset"><button
                              disabled={!canEdit} onClick={() => canEdit && handleToggleForceReset(user.id)}
                              disabled={user.authSource === 'LDAP'}
                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12px] font-semibold normal-case tracking-normal transition-colors ${
@@ -183,17 +185,17 @@ const PasswordManagement = () => {
                                   <span>Disabled</span>
                                 </>
                               )}
-                           </button>
+                           </button></Permit>
                         </td>
                         <td className="px-6 py-4 text-right pr-8">
                            {user.authSource === 'Local' ? (
-                             <button 
+                             <Permit action="reset"><button
                                disabled={!canEdit} onClick={() => canEdit && handleResetClick(user)}
                                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 flex items-center gap-1.5 text-[12px] font-semibold normal-case tracking-normal hover:border-slate-800 hover:text-slate-800 transition-all duration-300 active:scale-95 shadow-sm"
                              >
                                 <RefreshCcw className="w-3.5 h-3.5" />
                                 <span>Reset</span>
-                             </button>
+                             </button></Permit>
                            ) : (
                              <span className="text-[12px] text-slate-500 font-semibold normal-case tracking-normal" title="LDAP password managed by Active Directory">Managed by AD</span>
                            )}
@@ -253,9 +255,9 @@ const PasswordManagement = () => {
                       ))}
                    </div>
 
-                   <button type="submit" className="w-full py-3 bg-primary hover:bg-primary text-white rounded-md text-[13px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-sm">
+                   <Permit action="policy"><button type="submit" className="w-full py-3 bg-primary hover:bg-primary text-white rounded-md text-[13px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-sm">
                       Apply Policies
-                   </button>
+                   </button></Permit>
                 </form>
              </div>
           </div>
@@ -308,9 +310,9 @@ const PasswordManagement = () => {
                    <button type="button" onClick={() => setShowResetModal(false)} className="flex-1 py-3 text-[12px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-800 rounded-xl transition-all border border-slate-200 normal-case tracking-normal active:scale-95">
                      Discard
                    </button>
-                   <button type="submit" className="flex-[2] py-3 bg-primary text-white text-[13px] font-semibold normal-case tracking-normal rounded-xl hover:bg-primary transition-all active:scale-[0.98]">
+                   <Permit action="reset"><button type="submit" className="flex-[2] py-3 bg-primary text-white text-[13px] font-semibold normal-case tracking-normal rounded-xl hover:bg-primary transition-all active:scale-[0.98]">
                      Update Password
-                   </button>
+                   </button></Permit>
                 </div>
               </form>
             </div>

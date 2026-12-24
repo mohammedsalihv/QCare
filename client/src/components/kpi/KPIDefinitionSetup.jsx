@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import { RequiredMark } from '../Indicators';
 import Select from './../Select';
 import { useState } from 'react';
@@ -36,5 +37,5 @@ export default function KPIDefinitionSetup({ period, year, onSaved, onCancel }) 
       <label><span className="qc-field-caption">Agreed target <RequiredMark /></span><small>Use the target approved by your quality team.</small><input name="target" type="number" min="0" step="any" value={form.target} onChange={update} required /></label>
       <label>Better performance means<Select name="targetDirection" value={form.targetDirection} onChange={update}><option value="higher">Higher result (at or above target)</option><option value="lower">Lower result (at or below target)</option></Select></label>
       <label><span className="qc-field-caption">Near-target warning tolerance <RequiredMark /></span><small>Distance from target in the same unit; 0 means any missed target is below target performance.</small><input name="warningTolerance" type="number" min="0" step="any" value={form.warningTolerance} onChange={update} required /></label>
-    </div></fieldset>{error && <p className="qi-error" role="alert">{error}</p>}<div className="ki-buttons"><button className="qi-settings" type="button" disabled={busy} onClick={onCancel}>Cancel</button><button className="qi-submit" disabled={busy || !Number.isInteger(Number(year)) || year < 2000 || year > 2100}>{busy ? 'Saving…' : 'Save indicator'}</button></div></form></section>;
+    </div></fieldset>{error && <p className="qi-error" role="alert">{error}</p>}<div className="ki-buttons"><button className="qi-settings" type="button" disabled={busy} onClick={onCancel}>Cancel</button><Permit action="definition"><button className="qi-submit" disabled={busy || !Number.isInteger(Number(year)) || year < 2000 || year > 2100}>{busy ? 'Saving…' : 'Save indicator'}</button></Permit></div></form></section>;
 }

@@ -1,3 +1,4 @@
+import Permit from './Permit';
 import { RequiredMark } from './Indicators';
 import { useEffect, useRef } from 'react';
 import { FileText, Upload, X } from 'lucide-react';
@@ -23,6 +24,6 @@ export default function DocumentEditor({ editor, form, change, file, setFile, ap
         {form.source === 'template' ? <label><span className="qc-field-caption">Document content <RequiredMark /></span><textarea name="generatedText" required rows={8} maxLength={8000} value={form.generatedText} onChange={change} /></label> : <label className="dl-file-field"><Upload size={20} /><strong>{file?.name || (editor === 'new' ? 'Choose a PDF or file' : 'Keep current file or choose a replacement')}</strong><span>PDF, PNG, JPG or CSV · up to 10 MB</span><input type="file" required={editor === 'new'} accept=".pdf,.png,.jpg,.jpeg,.csv" onChange={e => setFile(e.target.files[0] || null)} /></label>}
         <label><span className="qc-field-caption">What changed? <RequiredMark /></span><textarea name="changeSummary" required rows={2} maxLength={2000} value={form.changeSummary} onChange={change} /></label>
       </section><p className="dl-field-help">Access and downloads are managed from the document’s ••• menu → Manage access. New documents start private and remain drafts until approved and published.</p>
-    </fieldset><footer className="dl-modal-foot"><span>Private draft · not visible to staff</span><button type="button" disabled={busy} onClick={onClose}>Cancel</button><button className="dl-primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save draft'}</button></footer></form>
+    </fieldset><footer className="dl-modal-foot"><span>Private draft · not visible to staff</span><button type="button" disabled={busy} onClick={onClose}>Cancel</button><Permit action={editor === 'new' ? 'add' : 'edit'}><button className="dl-primary" type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save draft'}</button></Permit></footer></form>
   </dialog>;
 }

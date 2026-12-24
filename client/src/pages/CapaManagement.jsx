@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import { StatusBadge } from '../components/Indicators';
 import { getAuthConfig } from '../utils/authConfig';
 import UserSelect from '../components/UserSelect';
@@ -121,13 +122,13 @@ const CapaManagement = () => {
               </div>
            </div>
 
-           <button 
+           <Permit action="add"><button
              onClick={() => setShowModal(true)}
              className="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-primary hover:bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-lg"
            >
              <Plus className="w-4 h-4" />
              Log New CAPA
-           </button>
+           </button></Permit>
         </div>
 
         {/* Stats Grid */}
@@ -244,24 +245,24 @@ const CapaManagement = () => {
                   {/* Footer Actions */}
                   {isManager && capa.status === 'Open' && (
                     <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
-                      <button 
+                      <Permit action="submit"><button
                         onClick={() => handleStatusChange(capa._id, 'Under Review')}
                         className="px-6 py-3.5 bg-primary hover:bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all"
                       >
                         Submit for Verification
-                      </button>
+                      </button></Permit>
                     </div>
                   )}
 
                   {isManager && capa.status === 'Under Review' && (
                     <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-slate-100">
-                      <button 
+                      <Permit action="verify"><button
                         onClick={() => handleStatusChange(capa._id, 'Closed')}
                         className="px-6 py-3.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all flex items-center gap-2"
                       >
                         <ShieldCheck className="w-4 h-4" />
                         Verify & Close CAPA
-                      </button>
+                      </button></Permit>
                     </div>
                   )}
 
@@ -379,12 +380,12 @@ const CapaManagement = () => {
                   >
                     Cancel
                   </button>
-                  <button 
+                  <Permit action="add"><button
                     type="submit"
                     className="px-8 py-3.5 bg-primary hover:bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-xl shadow-slate-200"
                   >
                     Submit CAPA Plan
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             </div>

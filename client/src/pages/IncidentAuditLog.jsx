@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import { StatusBadge } from '../components/Indicators';
 import { useEffect, useState } from 'react';
 import ModuleAuditLog from '../components/ModuleAuditLog';
@@ -36,7 +37,7 @@ export default function IncidentAuditLog() {
   return <DashboardLayout><IncidentWorkspace><div className="iw-page iw-register"><header className="iw-heading"><div><span className="ir-eyebrow">INCIDENT MANAGEMENT</span><h1>Audit log</h1><p>{system ? 'Requests, downloads and connection details. Times shown in UAE time.' : 'Who changed an incident, what happened and when. History is retained after deletion.'}</p></div>{!system && allowed && <button className="iw-secondary" onClick={() => setRevision(v => v + 1)} disabled={loading}>Refresh</button>}</header>
     {allowed && <nav className="iw-audit-views" aria-label="Incident audit views">
       <Link to="/dashboard/incidents/audit-log" aria-current={!system ? 'page' : undefined}>Workflow history</Link>
-      <Link to="?view=system" aria-current={system ? 'page' : undefined}>System activity</Link>
+      <Permit module="audit-log" action="view"><Link to="?view=system" aria-current={system ? 'page' : undefined}>System activity</Link></Permit>
     </nav>}
     {!allowed ? <p role="alert">Only authorized incident reviewers can view this audit log.</p> : system ? <ModuleAuditLog moduleKey="incidents" embedded /> : <section className="iw-card">
       <ListToolbar list={{ query, change }} searchLabel="Search incident ID, title, person or reason" statuses={null} sorts={[{ value: 'at', label: 'Event date' }, { value: 'incidentId', label: 'Incident ID' }, { value: 'actor', label: 'Performed by' }]} extraFilters={[{ key: 'event', label: 'Filter by activity', allLabel: 'All activities', options: Object.entries(events).map(([value, label]) => ({ value, label })) }]}/>

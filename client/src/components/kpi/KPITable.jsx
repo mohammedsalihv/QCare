@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import { StatusBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React from 'react';
@@ -57,21 +58,21 @@ const KPITable = ({ kpis, onEdit, onSubmit, userRole }) => {
                 <div className="flex justify-end gap-2">
                   {isQualityManager && (
                     <>
-                      <button
+                      <Permit action="edit"><button
                         onClick={() => onEdit(kpi)}
                         className="p-2 text-slate-800 hover:bg-slate-100 rounded-lg transition-colors"
                         title="Edit Indicator"
                       >
                         <Edit2 className="w-4 h-4" />
-                      </button>
+                      </button></Permit>
                       {!kpi.submittedToDOH && (
-                        <button
+                        <Permit action="submit"><button
                           onClick={() => onSubmit(kpi._id)}
                           className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
                           title="Submit to DOH"
                         >
                           <Send className="w-4 h-4" />
-                        </button>
+                        </button></Permit>
                       )}
                     </>
                   )}
