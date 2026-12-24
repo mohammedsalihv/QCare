@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { getSettings, updateSettings, getLdapLogs, triggerLdapSync, getAuditLogs, getMailLogs } = require('../controllers/settingsController');
 const { protect, admin } = require('../middleware/authMiddleware');
+router.use('/module-visibility', require('./moduleVisibility'));
 
 router.route('/ldap-logs').get(protect, admin, getLdapLogs);
 router.route('/ldap-sync').post(protect, admin, triggerLdapSync);

@@ -5,6 +5,7 @@ import Table from '../components/Table.jsx';
 import Select from '../components/Select.jsx';
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
+import ModuleManagement from '../components/ModuleManagement';
 import { Navigate } from 'react-router-dom';
 import DashboardLayout from '../components/DashboardLayout';
 import { useNotification } from '../components/NotificationContext';
@@ -15,6 +16,7 @@ const syncDate = value => new Date(value).toLocaleString('en-GB', { timeZone: 'A
 
 const SystemSettings = () => {
   const initialRole = JSON.parse(localStorage.getItem('userInfo') || '{}').role;
+  const superAdmin = initialRole?.replace(/\s/g, '').toLowerCase() === 'superadmin';
   const canManage = ['admin', 'superadmin'].includes(initialRole?.replace(/\s/g, '').toLowerCase());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -202,6 +204,8 @@ const SystemSettings = () => {
   };
   const renderTabContent = () => {
     switch (activeTab) {
+      case 'modules':
+        return superAdmin && <ModuleManagement />;
       case 'ldap':
         return (
           <div className="ldap-panel">
@@ -706,22 +710,23 @@ const SystemSettings = () => {
         <div className="settings-heading">
           <div>
             <h1 className="text-xl font-semibold text-slate-800 tracking-tight normal-case">System Settings</h1>
-            <p className="text-[13px] text-slate-800 font-semibold normal-case tracking-normal mt-1 opacity-60">LDAP authentication, synchronization and audit history</p>
+            <p className="text-[13px] text-slate-800 font-semibold normal-case tracking-normal mt-1 opacity-60">Manage portal settings and review activity</p>
           </div>
-          <button
+          {activeTab === 'ldap' && <button
             onClick={handleSubmit}
             disabled={saving}
             className="ldap-btn ldap-primary"
           >
             {saving ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{saving ? 'Saving...' : 'Save All Changes'}</span>
-          </button>
+          </button>}
         </div>
 
         <div className="settings-layout">
           <div className="settings-side">
             <div className="bg-white p-3 rounded-2xl border border-slate-100 shadow-sm space-y-1">
               <SettingsTab icon={Network} label="LDAP / Auth" active={activeTab === 'ldap'} onClick={() => setActiveTab('ldap')} />
+              {superAdmin && <SettingsTab icon={Layers} label="Module Management" active={activeTab === 'modules'} onClick={() => setActiveTab('modules')} />}
               <SettingsTab icon={Database} label="System Logs" active={activeTab === 'logs'} onClick={() => setActiveTab('logs')} />
               <ModuleAuditLink className="w-full px-4 py-3 rounded-xl hover:bg-slate-50" />
             </div>
