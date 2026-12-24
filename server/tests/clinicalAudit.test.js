@@ -17,6 +17,12 @@ const response = () => ({ statusCode: 200, status(code) { this.statusCode = code
 function document(status = 'in-progress') {
   return new ClinicalAudit({ auditTitle: 'Clinic safety', templateId: reviewer, auditType: 'planned', governancePillar: 'clinical-audit', standard: 'internal', scheduledDate: new Date(), auditor, location, department: 'Clinic', status, criteriaSnapshot: criteria });
 }
+function mockScheduleSave(t) {
+  return t.mock.method(ClinicalAudit.prototype, 'save', async function () {
+    await this.validate();
+    return this;
+  });
+}
 function lookup(t, audit) {
   t.mock.method(ClinicalAudit, 'findById', () => ({ populate: async () => audit }));
   if (audit) t.mock.method(audit, 'save', async () => audit);
@@ -45,11 +51,13 @@ test('scheduling derives standard and immutable criteria from the template and i
   t.mock.method(Location, 'exists', async () => true);
   t.mock.method(AuditTemplate, 'findOne', async () => ({ criteria, standard: 'internal', governancePillar: 'clinical-audit' }));
   t.mock.method(User, 'exists', async () => true);
-  const create = t.mock.method(ClinicalAudit, 'create', async body => body);
+  const save = mockScheduleSave(t);
   const res = response();
   await workflow.scheduleAudit(request(reviewer, 'QualityManager', { auditTitle: 'Audit', templateId: reviewer, auditor, location, department: 'Clinic', scheduledDate: '2026-10-26', auditType: 'planned', status: 'completed', standard: 'JCI', overallScore: 100 }), res);
   assert.equal(res.statusCode, 201); assert.equal(res.data.standard, 'internal'); assert.equal(res.data.status, 'scheduled'); assert.equal(String(res.data.scheduleApprovedBy), reviewer); assert(res.data.scheduleApprovedAt);
-  assert.equal(create.mock.calls[0].arguments[0].criteriaSnapshot[0].weight, 3);
+  assert.equal(save.mock.callCount(), 1);
+  assert.equal(res.data.criteriaSnapshot[0].weight, 3);
+  assert.equal(String(res.data.approvalSignatures[0].actor), reviewer);
 });
 test('only the assigned auditor and quality managers can start audits', async t => {
   const audit = document('scheduled'); lookup(t, audit);
@@ -148,7 +156,7 @@ test('an external auditor needs no user record and the name can be omitted', asy
   t.mock.method(Location, 'exists', async () => true);
   t.mock.method(AuditTemplate, 'findOne', async () => ({ criteria, standard: 'internal', governancePillar: 'clinical-audit' }));
   t.mock.method(User, 'exists', () => assert.fail('External auditor must not query users'));
-  t.mock.method(ClinicalAudit, 'create', async body => { const audit = new ClinicalAudit(body); await audit.validate(); return audit; });
+  mockScheduleSave(t);
   for (const auditorName of ['External reviewer from accreditation body', '', undefined]) {
     const res = response();
     await workflow.scheduleAudit(request(reviewer, 'QualityManager', { auditTitle: 'External audit', templateId: reviewer, location, auditType: 'planned', auditorName,
@@ -174,7 +182,7 @@ test('multiple optional departments and persons are validated and stored as refe
   t.mock.method(AuditTemplate, 'findOne', async () => ({ criteria, standard: 'ADHICS', governancePillar: 'clinical-audit' }));
   t.mock.method(Department, 'find', () => ({ select: async () => [{ _id: auditor, name: 'Nursing' }, { _id: reviewer, name: 'Quality' }] }));
   const persons = t.mock.method(User, 'countDocuments', async () => 2);
-  t.mock.method(ClinicalAudit, 'create', async body => { const audit = new ClinicalAudit(body); await audit.validate(); return audit; });
+  mockScheduleSave(t);
   const res = response();
   await workflow.scheduleAudit(request(reviewer, 'QualityManager', { auditTitle: 'Security audit', templateId: reviewer, location, auditType: 'planned', scheduledDate: '2026-10-26', concernedDepartments: [auditor, reviewer, auditor], concernedPersons: [auditor, reviewer, reviewer] }), res);
   assert.equal(res.statusCode, 201, res.data?.message);
