@@ -14,6 +14,12 @@ const generateId = (prefix) => {
 
 // --- Change Request Controller ---
 
+// Approval metadata and signature history belong to the workflow, never the form.
+const changeFields = body => Object.fromEntries(
+  ['title', 'description', 'reason', 'department', 'priority', 'impactAssessment']
+    .filter(key => Object.hasOwn(body, key)).map(key => [key, body[key]])
+);
+
 exports.getChangeRequests = async (req, res) => {
   try {
     let list = await ChangeRequest.find().populate('requestedBy', 'employeeName').sort({ createdAt: -1 });
@@ -64,13 +70,17 @@ exports.getChangeRequests = async (req, res) => {
 
 exports.createChangeRequest = async (req, res) => {
   try {
+    const status = req.body.status ?? 'Pending Approval';
+    if (!['Draft', 'Pending Approval'].includes(status)) {
+      return res.status(400).json({ message: 'New requests must be drafts or pending approval.' });
+    }
     const changeId = generateId('MOC');
     const change = new ChangeRequest({
-      ...req.body,
+      ...changeFields(req.body),
+      status,
       changeId,
       requestedBy: req.user._id
     });
-    if (change.status !== previousStatus && ['Approved', 'Rejected'].includes(change.status)) appendSignature(change, req.user, 'Change request ' + change.status.toLowerCase());
     await change.save(); await notifyChange(req, change);
     
     await AuditLog.create({
@@ -95,18 +105,31 @@ exports.updateChangeRequest = async (req, res) => {
     }
     
     const previousStatus = change.status;
-    if (req.body.status && req.body.status !== change.status && !['quality', 'qualitymanager', 'superadmin', 'admin'].includes(req.user.role?.toLowerCase()) && !(String(change.requestedBy) === String(req.user._id) && ['Rejected','Draft'].includes(change.status) && req.body.status === 'Pending Approval')) return res.status(403).json({ message: 'Only quality managers and administrators can change request status.' });
-    if (req.body.status === 'Rejected' && !req.body.rejectionReason?.trim()) return res.status(400).json({message: 'Provide a rejection reason.'});
-    // If status is updated to Approved/Rejected, track who approved it
-    if (req.body.status && ['Approved', 'Rejected'].includes(req.body.status)) {
-      change.approvedBy = req.body.status === 'Approved' ? req.user._id : undefined;
+    if (req.body.status !== undefined && !ChangeRequest.schema.path('status').enumValues.includes(req.body.status)) {
+      return res.status(400).json({ message: 'Choose a valid change request status.' });
     }
-    
-    const {requestedBy, approvedBy, decisionAt, decisionBy, ...values} = req.body;
-    void requestedBy; void approvedBy; void decisionAt; void decisionBy;
-    Object.assign(change, values);
-    if (change.status !== previousStatus) { change.decisionBy = req.user._id; change.decisionAt = new Date(); }
-    if (change.status !== 'Rejected') change.rejectionReason = undefined;
+    if (req.body.status && req.body.status !== change.status && !['quality', 'qualitymanager', 'superadmin', 'admin'].includes(req.user.role?.toLowerCase()) && !(String(change.requestedBy) === String(req.user._id) && ['Rejected','Draft'].includes(change.status) && req.body.status === 'Pending Approval')) return res.status(403).json({ message: 'Only quality managers and administrators can change request status.' });
+    Object.assign(change, changeFields(req.body));
+    if (req.body.status && req.body.status !== previousStatus) {
+      change.status = req.body.status;
+      if (['Approved', 'Rejected'].includes(change.status)) {
+        if (previousStatus !== 'Pending Approval') return res.status(409).json({ message: 'Only pending requests can be reviewed.' });
+        const reason = typeof req.body.rejectionReason === 'string' ? req.body.rejectionReason.trim() : '';
+        if (change.status === 'Rejected' && !reason) return res.status(400).json({ message: 'Provide a rejection reason.' });
+        change.rejectionReason = change.status === 'Rejected' ? reason : undefined;
+        change.approvedBy = change.status === 'Approved' ? req.user._id : undefined;
+        change.decisionBy = req.user._id;
+        change.decisionAt = new Date();
+        appendSignature(change, req.user, 'Change request ' + change.status.toLowerCase());
+      } else if (change.status === 'Implemented' && previousStatus !== 'Approved') {
+        return res.status(409).json({ message: 'Approve the request before marking it implemented.' });
+      } else if (['Draft', 'Pending Approval'].includes(change.status)) {
+        change.approvedBy = undefined;
+        change.decisionBy = undefined;
+        change.decisionAt = undefined;
+        change.rejectionReason = undefined;
+      }
+    }
     await change.save(); await notifyChange(req, change, change.status === previousStatus ? 'Updated · ' + change.status : change.status);
 
     await AuditLog.create({
