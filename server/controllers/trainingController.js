@@ -129,36 +129,51 @@ exports.getStaffCompliance = async (req, res) => {
   }
 };
 
+const { listQuery } = require('../utils/listQuery');
+const staffScope = { role: { $ne: 'SuperAdmin' } };
+const expiringQuery = now => ({ expiryDate: { $gt: now, $lt: new Date(now.getTime() + 30 * 86400000) } });
+const overdueStaff = now => TrainingRecord.distinct('staffId', { expiryDate: { $lt: now }, passed: true });
+
 exports.getDashboardStats = async (req, res) => {
   try {
-    const totalStaff = await User.countDocuments({ role: { $ne: 'SuperAdmin' } });
-    
-    // Aggregate compliance % by department
-    // Simplified: Count staff with any overdue mandatory training
-    const overdueRecords = await TrainingRecord.find({
-      expiryDate: { $lt: new Date() },
-      passed: true
-    }).distinct('staffId');
-
-    const totalOverdue = overdueRecords.length;
+    const now = new Date();
+    const [totalStaff, expired, expiringSoon] = await Promise.all([
+      User.countDocuments(staffScope), overdueStaff(now), TrainingRecord.countDocuments(expiringQuery(now)),
+    ]);
+    const totalOverdue = await User.countDocuments({ ...staffScope, _id: { $in: expired } });
     const compliantCount = totalStaff - totalOverdue;
-
-    const expiringSoon = await TrainingRecord.countDocuments({
-      expiryDate: { 
-        $gt: new Date(), 
-        $lt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) 
-      }
-    });
-
     res.json({
-      totalStaff,
-      compliantCount,
-      totalOverdue,
-      expiringSoon,
+      totalStaff, compliantCount, totalOverdue, expiringSoon,
       complianceRate: totalStaff > 0 ? ((compliantCount / totalStaff) * 100).toFixed(1) : 0
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getDashboardList = async (req, res) => {
+  try {
+    const { view } = req.query;
+    if (!['staff', 'compliant', 'expiring'].includes(view)) return res.status(400).json({ message: 'Unknown training filter.' });
+    const now = new Date();
+    const renewals = view === 'expiring';
+    const sorts = renewals ? { name: 'expiryDate', title: 'trainingTitle' } : { name: 'employeeName', department: 'department' };
+    const options = listQuery(req.query, { sorts, statuses: [] });
+    const model = renewals ? TrainingRecord : User;
+    const filter = renewals ? expiringQuery(now) : { ...staffScope };
+    if (view === 'compliant') filter._id = { $nin: await overdueStaff(now) };
+    if (options.regex) {
+      if (renewals) filter.trainingTitle = options.regex;
+      else filter.$or = ['employeeName', 'employeeId', 'department'].map(field => ({ [field]: options.regex }));
+    }
+    const total = await model.countDocuments(filter);
+    const page = Math.min(options.page, Math.max(1, Math.ceil(total / options.limit)));
+    const query = model.find(filter).sort(options.sort).skip((page - 1) * options.limit).limit(options.limit);
+    if (renewals) query.select('staffId trainingTitle expiryDate').populate('staffId', 'employeeId employeeName');
+    else query.select('employeeId employeeName department');
+    res.set('Cache-Control', 'no-store').json({ items: await query.lean(), total, page, limit: options.limit });
+  } catch (error) {
+    res.status(error.status === 400 ? 400 : 500).json({ message: error.status === 400 ? error.message : 'Could not load training results.' });
   }
 };
 

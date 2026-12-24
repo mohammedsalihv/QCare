@@ -4,7 +4,7 @@ import ModuleAuditLink from '../components/ModuleAuditLink';
 import CompactSearch from './../components/CompactSearch';
 import Select from '../components/Select.jsx';
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Search, Settings2 } from 'lucide-react';
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
@@ -38,7 +38,14 @@ export default function IndicatorWorkspace() {
   const [denominator, setDenominator] = useState('');
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState('');
-  const [view, setView] = useState('overview');
+  const [params, setParams] = useSearchParams();
+  const allPeriods = params.get('view') === 'approved';
+  const [section, setSection] = useState('overview');
+  const view = allPeriods ? 'reports' : section;
+  const setView = next => {
+    if (allPeriods) setParams({}, { replace: true });
+    setSection(next);
+  };
   const [entryMode, setEntryMode] = useState('automatic');
   const load = useCallback(() => axios.get('/api/kpi', getAuthConfig()).then(({ data }) => {
     if (!Array.isArray(data)) throw new Error('Unexpected indicator response');
@@ -100,7 +107,7 @@ export default function IndicatorWorkspace() {
   return <DashboardLayout><div className="qi-workspace">
     <header className="qi-heading"><div><div className="qc-eyebrow">MEASURE & IMPROVE</div><h1>KPI workspace</h1><p>Define your measures, report results and follow through on improvement.</p></div><div className="ki-buttons">{canManage && <><Permit action="definition"><button className="qi-settings" disabled={saving} onClick={() => setView('setup')}>Add indicator</button></Permit><Link to="/dashboard/indicator-settings" className="qi-settings"><Settings2 size={16} />Advanced settings</Link></>}</div></header>
     {canManage && view === 'setup' && <WaitingTimeSetup period={period} year={year} onSaved={load} />}
-    <div className="qi-toolbar"><nav className="qi-views" aria-label="KPI workspace sections">{[['overview', 'Overview'], ['submit', 'Enter data'], ['reports', 'Reports & history'], ...(canManage ? [['review', 'Review (' + pending.length + ')']] : []), ['actions', 'Improvement actions'], ['guide', 'How it works']].map(([id, label]) => <Permit key={id} action={id === 'submit' ? 'entry' : id === 'review' ? 'approve' : 'view'}><button disabled={saving} aria-current={view === id ? 'page' : undefined} className={view === id ? 'active' : ''} onClick={() => setView(id)}>{label}</button></Permit>)}<ModuleAuditLink disabled={saving}/></nav><div className="qi-period"><label>Quarter<Select aria-label="Reporting quarter" disabled={saving} value={period} onChange={event => { setPeriod(event.target.value); reset(); }}>{['Q1', 'Q2', 'Q3', 'Q4'].map(value => <option key={value}>{value}</option>)}</Select></label><label>Year<input aria-label="Reporting year" disabled={saving} type="number" min="2000" max="2100" step="1" value={year} onChange={event => { setYear(event.target.value); reset(); }} /></label><KPIExportButton period={period} year={year} /></div></div>
+    <div className="qi-toolbar"><nav className="qi-views" aria-label="KPI workspace sections">{[['overview', 'Overview'], ['submit', 'Enter data'], ['reports', 'Reports & history'], ...(canManage ? [['review', 'Review (' + pending.length + ')']] : []), ['actions', 'Improvement actions'], ['guide', 'How it works']].map(([id, label]) => <Permit key={id} action={id === 'submit' ? 'entry' : id === 'review' ? 'approve' : 'view'}><button disabled={saving} aria-current={view === id ? 'page' : undefined} className={view === id ? 'active' : ''} onClick={() => setView(id)}>{label}</button></Permit>)}<ModuleAuditLink disabled={saving}/></nav>{allPeriods ? <button className="qi-settings" onClick={() => setView('reports')}>Return to quarterly reports</button> : <div className="qi-period"><label>Quarter<Select aria-label="Reporting quarter" disabled={saving} value={period} onChange={event => { setPeriod(event.target.value); reset(); }}>{['Q1', 'Q2', 'Q3', 'Q4'].map(value => <option key={value}>{value}</option>)}</Select></label><label>Year<input aria-label="Reporting year" disabled={saving} type="number" min="2000" max="2100" step="1" value={year} onChange={event => { setYear(event.target.value); reset(); }} /></label><KPIExportButton period={period} year={year} /></div>}</div>
     {error && <div className="qi-error" role="alert">{error}<button onClick={load}>Try again</button></div>}
     {success && <div className="qi-success" role="status"><CheckCircle2 size={19} />{success}</div>}
     {!loading && !error && view === 'overview' && <KPIOverview definitions={definitions} records={records} period={period} year={year} canManage={canManage} onNavigate={setView} onSelect={selectIndicator} />}
@@ -115,6 +122,9 @@ export default function IndicatorWorkspace() {
         <div className="qi-calculation" aria-live="polite"><div><span>Calculated result</span><strong>{result === null ? '--' : `${result}${resultUnit}`}</strong></div><p>Numerator / denominator x {multiplier}<br />Calculated using the configured indicator formula.</p></div><p className="qi-entry-help">Your report goes to the quality team for validation. Indicator definitions and targets stay unchanged.</p><button className="qi-submit" disabled={!validCounts || saving || !Number.isInteger(Number(year)) || Number(year) < 2000 || Number(year) > 2100} type="submit">{saving ? 'Submitting...' : report ? 'Resubmit for validation' : 'Submit for validation'}<ArrowRight size={17} /></button></form></Permit>}</>}
         {report && <div className="qi-previous"><strong>Existing period record</strong><span>{report.numerator} / {report.denominator} = {valueLabel(report.calculatedValue, report)}</span>{!final && !otherSubmitter && !definition.importRule?.preset && !definition.automaticRule?.source && <button type="button" disabled={saving} onClick={() => { setEntryMode('manual'); setNumerator(String(report.numerator)); setDenominator(String(report.denominator)); }}>Use these counts to make a correction</button>}<ImportReportDetails report={report} />{report.rejectionReason && <p>Review feedback: {report.rejectionReason}</p>}</div>}
       </> : <div className="qi-empty"><h2>Start with your indicator</h2><p>Select a measure on the left. Its instructions and data entry fields will appear here.</p></div>}</section>
-    </div> : !error && ['reports', 'review'].includes(view) ? <KPIReports key={period + year + view} records={records} period={period} year={year} reviewOnly={view === 'review'} canManage={canManage} busy={saving} onReview={review} onReturn={returnReport} onSelect={selectIndicator} /> : null}
+    </div> : !error && ['reports', 'review'].includes(view) ? <KPIReports allPeriods={allPeriods} onTrack={params.get('status') === 'on-track'} key={period + year + view + allPeriods} records={records} period={period} year={year} reviewOnly={view === 'review'} canManage={canManage} busy={saving} onReview={review} onReturn={returnReport} onSelect={(indicatorCode, item) => {
+      if (allPeriods) { setPeriod(item.reportingPeriod); setYear(item.reportingYear); }
+      selectIndicator(indicatorCode);
+    }} /> : null}
   </div></DashboardLayout>;
 }
