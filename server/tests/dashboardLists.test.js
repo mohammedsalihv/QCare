@@ -43,6 +43,7 @@ test('dashboard drill-downs match KPI, audit and training totals and respect mat
     app.use('/api/audit', require('../routes/clinicalAuditRoutes'));
     app.use('/api/kpi', require('../routes/kpiRoutes'));
     app.use('/api/training', require('../routes/trainingRoutes'));
+    app.use('/api/qms', require('../routes/qmsRoutes'));
     server = await new Promise(resolve => { const instance = app.listen(0, '127.0.0.1', () => resolve(instance)); });
     const base = 'http://127.0.0.1:' + server.address().port + '/api/training/dashboard';
     const get = async (suffix = '', user = manager, expected = 200) => {
@@ -71,6 +72,25 @@ test('dashboard drill-downs match KPI, audit and training totals and respect mat
       assert.equal(response.status, 200, path);
       return response.json();
     };
+    const changePath = 'qms/change-requests';
+    const ChangeRequest = require('../models/ChangeRequest');
+    assert.deepEqual(await read(changePath), []);
+    assert.deepEqual(await read(changePath + '/dashboard'), { total: 0, pending: 0, approved: 0, rejected: 0, implemented: 0 });
+    assert.equal(await ChangeRequest.countDocuments(), 0);
+    const statuses = ['Draft', 'Pending Approval', 'Pending Approval', 'Approved', 'Rejected', 'Implemented'];
+    await ChangeRequest.create(statuses.map((status, index) => ({
+      status, changeId: 'MOC-' + index, requestedBy: manager._id, title: 'Change ' + index,
+      description: 'Procedure revision', department: 'Quality', reason: 'Process review',
+    })));
+    const changes = await read(changePath);
+    const summaryCounts = await read(changePath + '/dashboard');
+    assert.deepEqual(summaryCounts, { total: changes.length, pending: 2, approved: 1, rejected: 1, implemented: 1 });
+    const { Visibility } = require('../utils/moduleAccess');
+    await Visibility.create({ _id: 'workspace', denied: ['QualityManager:change-management:view'] });
+    for (const suffix of ['', '/dashboard']) {
+      const response = await fetch(new URL('/api/' + changePath + suffix, base), { headers: headers(manager) });
+      assert.equal(response.status, 403);
+    }
     const KPI = require('../models/KPIIndicator');
     await KPI.collection.insertMany([
       { indicatorCode: 'A', reportingPeriod: 'Q1', reportingYear: 2023, validationStatus: 'Approved', status: 'on-track' },

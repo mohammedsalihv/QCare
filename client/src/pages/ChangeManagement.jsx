@@ -1,7 +1,10 @@
 import Permit from '../components/Permit';
 import { StatusBadge, PriorityBadge } from '../components/Indicators';
 import Select from '../components/Select.jsx';
-import React, { useState, useEffect } from 'react';
+import { createElement, useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { changeMetrics, changeList } from '../utils/changeMetrics';
+import { getAuthConfig } from '../utils/authConfig';
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
 import { useNotification } from '../components/NotificationContext';
@@ -9,14 +12,8 @@ import {
   Settings, 
   Plus, 
   FileText, 
-  CheckCircle2, 
-  XCircle, 
-  Loader2, 
-  Calendar, 
-  AlertCircle,
-  TrendingUp,
-  User,
-  Users
+  XCircle,
+  Loader2,
 } from 'lucide-react';
 
 const ChangeManagement = () => {
@@ -39,29 +36,23 @@ const ChangeManagement = () => {
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
   const isApprover = ['Quality', 'SuperAdmin', 'QualityManager', 'admin'].includes(userInfo.role);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const token = localStorage.getItem('token');
-      const config = { headers: { Authorization: `Bearer ${token}` } };
-      const res = await axios.get('/api/qms/change-requests', config);
-      setChangeRequests(res.data);
-    } catch (error) {
-      showNotification('Failed to load change requests', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const [params] = useSearchParams();
+  const [revision, setRevision] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const refresh = () => { setLoading(true); setRevision(value => value + 1); };
   useEffect(() => {
-    fetchData();
-  }, []);
+    const controller = new AbortController();
+    axios.get('/api/qms/change-requests', { ...getAuthConfig(), signal: controller.signal })
+      .then(({ data }) => { setChangeRequests(data); setFailed(false); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [revision]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const token = localStorage.getItem('token');
-      const config = { headers: { Authorization: `Bearer ${token}` } };
+      const config = getAuthConfig();
       const body = {
         title,
         description,
@@ -88,30 +79,27 @@ const ChangeManagement = () => {
       setOperationalImpact('');
       setFinancialImpact('');
       
-      fetchData();
+      refresh();
     } catch (error) {
       showNotification(error.response?.data?.message || 'Submission failed', 'error');
     }
   };
 
   const handleStatusChange = async (id, status, reason = '') => {
-    if (status === 'Rejected' && !reason.trim()) { setRejectId(id); return; }
+    if (status === 'Rejected' && !reason.trim()) return;
     try {
-      const token = localStorage.getItem('token');
-      const config = { headers: { Authorization: `Bearer ${token}` } };
+      const config = getAuthConfig();
       await axios.put(`/api/qms/change-requests/${id}`, { status, rejectionReason: reason }, config);
       setRejectId(null); setRejectionReason(''); showNotification(`Change Request set to ${status}`, 'success');
-      fetchData();
+      refresh();
     } catch (error) {
-      showNotification('Failed to update status', 'error');
+      showNotification(error.response?.data?.message || 'Failed to update status', 'error');
     }
   };
 
-  // Stats calculation
-  const total = changeRequests.length;
-  const pending = changeRequests.filter(r => r.status === 'Pending Approval').length;
-  const approved = changeRequests.filter(r => r.status === 'Approved').length;
-  const implemented = changeRequests.filter(r => r.status === 'Implemented').length;
+  const selected = changeMetrics.find(([, label]) => label === params.get('status'))?.[1];
+  const matching = selected ? changeRequests.filter(row => row.status === selected) : changeRequests;
+  const colors = { total: 'text-slate-800', pending: 'text-amber-700', approved: 'text-teal-700', rejected: 'text-rose-700', implemented: 'text-indigo-700' };
 
   return (
     <DashboardLayout title="Change Management & MOC">
@@ -138,55 +126,37 @@ const ChangeManagement = () => {
            </button></Permit>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Total MOC Logs</p>
-              <h3 className="text-3xl font-semibold text-slate-800 mt-2">{total}</h3>
-            </div>
-            <div className="w-12 h-12 bg-slate-50 text-slate-800 font-semibold rounded-2xl flex items-center justify-center"><FileText className="w-6 h-6" /></div>
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Pending Review</p>
-              <h3 className="text-3xl font-semibold text-amber-600 mt-2">{pending}</h3>
-            </div>
-            <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center"><AlertCircle className="w-6 h-6" /></div>
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Approved & Active</p>
-              <h3 className="text-3xl font-semibold text-teal-600 mt-2">{approved}</h3>
-            </div>
-            <div className="w-12 h-12 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center"><CheckCircle2 className="w-6 h-6" /></div>
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Implemented</p>
-              <h3 className="text-3xl font-semibold text-indigo-600 mt-2">{implemented}</h3>
-            </div>
-            <div className="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center"><TrendingUp className="w-6 h-6" /></div>
-          </div>
+        <nav aria-label="Filter change requests" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {[[ 'total', 'All requests', FileText ], ...changeMetrics].map(([key, label, Icon]) => {
+            const status = key === 'total' ? undefined : label;
+            const count = status ? changeRequests.filter(row => row.status === status).length : changeRequests.length;
+            return <Link key={key} to={changeList(status)} aria-current={selected === status ? 'page' : undefined}
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-600 aria-[current=page]:ring-2 aria-[current=page]:ring-teal-600">
+              <span className="block text-sm font-semibold text-slate-700">{label}</span>
+              <span className={'flex justify-between items-center text-2xl font-semibold mt-2 ' + colors[key]}>
+                {loading ? '…' : failed ? '—' : count}{createElement(Icon, {size: 22, 'aria-hidden': true})}
+              </span>
+            </Link>;
+          })}
+        </nav>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <h3 className="font-semibold">Change requests · {selected || 'All statuses'}{!loading && !failed && ' (' + matching.length + ')'}</h3>
+          {selected && <Link className="text-sm text-teal-800 underline" to={changeList()}>Clear status</Link>}
         </div>
-
-        {/* Change Request List */}
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <Loader2 className="w-8 h-8 animate-spin text-slate-800 font-semibold" />
           </div>
-        ) : changeRequests.length === 0 ? (
+        ) : failed ? (
+          <p role="alert">Could not load change requests. <button onClick={refresh}>Retry</button></p>
+        ) : matching.length === 0 ? (
           <div className="bg-white border border-slate-100 rounded-2xl p-12 text-center text-slate-800 font-semibold">
-            No change requests logged yet. Click "Initiate MOC Request" to log one.
+            {selected ? 'No requests match this status.' : 'No change requests logged yet.'}
           </div>
         ) : (
           <div className="space-y-6">
-            <h3 className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal px-2">Change Request Registry</h3>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {changeRequests.map((req) => (
+              {matching.map((req) => (
                 <div key={req._id} className="bg-white rounded-2xl border border-slate-100 p-8 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden">
                   
                   {/* Top Header */}
@@ -234,7 +204,29 @@ const ChangeManagement = () => {
                   </div>
 
                   {/* Actions footer */}
-                  {isApprover && req.status === 'Pending Approval' && (
+                  {req.status === 'Rejected' && req.rejectionReason && (
+                    <p className="mt-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-900 break-words">
+                      <strong>Rejection reason</strong> · {req.rejectionReason}
+                    </p>
+                  )}
+                  {isApprover && req.status === 'Pending Approval' && rejectId === req._id && (
+                    <Permit action="reject">
+                      <form className="mt-4 space-y-3" onSubmit={event => {
+                        event.preventDefault();
+                        handleStatusChange(req._id, 'Rejected', rejectionReason.trim());
+                      }}>
+                        <label className="block text-sm font-semibold">Rejection reason
+                          <textarea className="block w-full rounded-xl border border-slate-300 p-3 mt-1" rows={3} required
+                            value={rejectionReason} onChange={event => setRejectionReason(event.target.value)} />
+                        </label>
+                        <div className="flex gap-3">
+                          <button type="button" onClick={() => { setRejectId(null); setRejectionReason(''); }}>Cancel</button>
+                          <button type="submit" disabled={!rejectionReason.trim()} className="rounded-xl bg-rose-700 text-white px-4 py-2 disabled:opacity-50">Confirm rejection</button>
+                        </div>
+                      </form>
+                    </Permit>
+                  )}
+                  {isApprover && req.status === 'Pending Approval' && rejectId !== req._id && (
                     <div className="flex gap-3 mt-6 pt-4 border-t border-slate-100">
                       <Permit action="accept"><button
                         onClick={() => handleStatusChange(req._id, 'Approved')}
@@ -243,7 +235,7 @@ const ChangeManagement = () => {
                         Approve Request
                       </button></Permit>
                       <Permit action="reject"><button
-                        onClick={() => handleStatusChange(req._id, 'Rejected')}
+                        onClick={() => { setRejectionReason(''); setRejectId(req._id); }}
                         className="flex-1 py-3.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all"
                       >
                         Reject

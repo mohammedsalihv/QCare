@@ -3,6 +3,7 @@ const router = express.Router();
 const { protect, authorize } = require('../middleware/authMiddleware');
 const {
   getChangeRequests,
+  getChangeDashboard,
   createChangeRequest,
   updateChangeRequest,
   getDeviations,
@@ -17,6 +18,7 @@ const {
 } = require('../controllers/qmsController');
 
 // Change Requests
+router.get('/change-requests/dashboard', protect, getChangeDashboard);
 router.route('/change-requests')
   .get(protect, getChangeRequests)
   .post(protect, createChangeRequest);
