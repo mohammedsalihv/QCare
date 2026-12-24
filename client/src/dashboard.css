@@ -154,7 +154,7 @@
   .qd-banner .qd-hero, .qd-banner .qd-hero-copy { transition: none; }
 }
 
-.qd-banner :is(.qd-banner-incidents, .qd-banner-changes) {
+.qd-banner :is(.qd-banner-incidents, .qd-banner-changes, .qd-banner-capa) {
   grid-template-columns: 1fr minmax(320px, 44%);
   gap: 24px;
   background: radial-gradient(ellipse at 0 120%, #9c413b, transparent 65%), linear-gradient(115deg, #502a3b, #211f37);
@@ -165,10 +165,10 @@
 }
 .qd-banner-incidents .qd-hero-tag { color: #ffdcc2; }
 .qd-banner-incidents .qd-hero-tag > span { background: #ffb075; }
-:is(.qd-banner-incidents, .qd-banner-changes) h2 strong { display: block; font-size: 1.55em; line-height: 1.05; color: #ffdfbb; }
-:is(.qd-banner-incidents, .qd-banner-changes) a { color: inherit; text-decoration: none; }
-:is(.qd-banner-incidents, .qd-banner-changes) h2 a { display: inline-block; border-radius: 6px; }
-:is(.qd-banner-incidents, .qd-banner-changes) h2 a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+:is(.qd-banner-incidents, .qd-banner-changes, .qd-banner-capa) h2 strong { display: block; font-size: 1.55em; line-height: 1.05; color: #ffdfbb; }
+:is(.qd-banner-incidents, .qd-banner-changes, .qd-banner-capa) a { color: inherit; text-decoration: none; }
+:is(.qd-banner-incidents, .qd-banner-changes, .qd-banner-capa) h2 a { display: inline-block; border-radius: 6px; }
+:is(.qd-banner-incidents, .qd-banner-changes, .qd-banner-capa) h2 a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
 .qd-incident-grid > div { position: relative; }
 .qd-incident-grid a::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
 .qd-incident-grid a:is(:hover, :focus-visible)::after { background: #ffffff12; outline: 2px solid currentColor; }
@@ -185,13 +185,13 @@
 .qd-incident-overdue { color: #ffabab; }
 .qd-incident-closed { color: #89ebc6; }
 @media (min-width: 521px) and (max-width: 900px) {
-  .qd-banner :is(.qd-banner-incidents, .qd-banner-changes) { grid-template-columns: minmax(0, 1fr) 215px; gap: 12px; padding-right: 70px; }
+  .qd-banner :is(.qd-banner-incidents, .qd-banner-changes, .qd-banner-capa) { grid-template-columns: minmax(0, 1fr) 215px; gap: 12px; padding-right: 70px; }
   .qd-incident-grid { grid-template-columns: 1fr; gap: 6px; }
   .qd-incident-grid > div { display: flex; align-items: center; flex-direction: row-reverse; justify-content: flex-end; padding: 8px 10px; gap: 10px; }
   .qd-incident-grid dd { margin: 0; min-width: 2ch; font-size: 19px; }
 }
 @media (max-width: 520px) {
-  .qd-banner :is(.qd-banner-incidents, .qd-banner-changes) { grid-template-columns: 1fr; }
+  .qd-banner :is(.qd-banner-incidents, .qd-banner-changes, .qd-banner-capa) { grid-template-columns: 1fr; }
   .qd-incident-grid > div { padding: 10px; }
 }
 
@@ -216,3 +216,13 @@
 .qd-change-approved { color: #89ebc6; }
 .qd-change-rejected { color: #ffabab; }
 .qd-change-implemented { color: #b6cdff; }
+
+.qd-banner .qd-banner-capa { background: radial-gradient(ellipse at 12% 105%, #486233, transparent 67%), linear-gradient(115deg, #203d39, #112d38); }
+.qd-banner-capa::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(50deg, transparent 0 38px, #ffffff08 39px 40px); }
+.qd-banner-capa .qd-hero-tag, .qd-banner .qd-banner-capa h2 strong { color: #def6b4; }
+.qd-banner-capa .qd-hero-tag > span { background: #c2ee91; }
+.qd-banner-capa .qd-incident-grid > div { background: #092325a6; }
+.qd-capa-open { color: #ffda84; }
+.qd-capa-inProgress { color: #b6dcff; }
+.qd-capa-overdue { color: #ffabab; }
+.qd-capa-closed { color: #89ebc6; }

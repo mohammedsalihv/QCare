@@ -210,45 +210,40 @@ exports.updateDeviation = async (req, res) => {
 
 // --- CAPA Controller ---
 
+// Target dates remain current through the end of the Dubai calendar day.
+const dubaiDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Dubai' });
+function capaFlags(row, today) {
+  return {
+    open: row.status === 'Open',
+    inProgress: ['Under Review', 'Verification', 'In Progress'].includes(row.status),
+    overdue: row.status !== 'Closed' && Boolean(row.targetDate) && dubaiDate.format(row.targetDate) < today,
+    closed: row.status === 'Closed',
+  };
+}
+
 exports.getCapas = async (req, res) => {
   try {
-    let list = await Capa.find().populate('assignedTo', 'employeeName').sort({ createdAt: -1 });
-    
-    // Auto-seed if empty
-    if (list.length === 0) {
-      const demoData = [
-        {
-          capaId: 'CAPA-4390',
-          source: 'Deviation DEV-8821',
-          sourceId: 'DEV-8821',
-          description: 'A critical deviation occurred where a vaccine fridge temperature rose to 11°C due to seal failure.',
-          rootCause: 'Poor Preventive Maintenance on refrigeration seals and lack of automatic alert logging.',
-          correctiveAction: 'Replace refrigerator door seal on unit #4. Conduct temperature checks on the vaccine batch.',
-          preventiveAction: 'Install automated wireless IoT temperature logging sensors that notify staff via SMS if temperature breaches 7.5°C.',
-          assignedTo: req.user._id,
-          targetDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
-          status: 'Open'
-        },
-        {
-          capaId: 'CAPA-4301',
-          source: 'Audit finding A-3321',
-          sourceId: 'A-3321',
-          description: 'Infection control audit noted overfilled sharps bins in Ward 3.',
-          rootCause: 'Lack of training on sharp handling rules and delayed pickup schedule.',
-          correctiveAction: 'Dispose of overfilled bins immediately. Review safety procedures.',
-          preventiveAction: 'Reschedule sharps removal twice-daily instead of daily, and run brief training session on sharps safety for all Ward 3 nurses.',
-          assignedTo: req.user._id,
-          targetDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          status: 'Under Review'
-        }
-      ];
-      await Capa.insertMany(demoData);
-      list = await Capa.find().populate('assignedTo', 'employeeName').sort({ createdAt: -1 });
-    }
-    
-    res.json(list);
+    const list = await Capa.find().populate('assignedTo', 'employeeName').sort({ createdAt: -1 }).lean();
+    const today = dubaiDate.format(new Date());
+    res.set('Cache-Control', 'no-store').json(list.map(row => ({ ...row, metrics: capaFlags(row, today) })));
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getCapaDashboard = async (req, res) => {
+  try {
+    const counts = { total: 0, open: 0, inProgress: 0, overdue: 0, closed: 0 };
+    const today = dubaiDate.format(new Date());
+    for await (const row of Capa.find().select('status targetDate -_id').lean().cursor()) {
+      counts.total++;
+      for (const [key, matches] of Object.entries(capaFlags(row, today))) {
+        if (matches) counts[key]++;
+      }
+    }
+    res.set('Cache-Control', 'no-store').json(counts);
+  } catch {
+    res.status(500).json({ message: 'Could not load CAPA counts.' });
   }
 };
 

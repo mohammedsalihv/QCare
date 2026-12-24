@@ -85,11 +85,30 @@ test('dashboard drill-downs match KPI, audit and training totals and respect mat
     const changes = await read(changePath);
     const summaryCounts = await read(changePath + '/dashboard');
     assert.deepEqual(summaryCounts, { total: changes.length, pending: 2, approved: 1, rejected: 1, implemented: 1 });
+    const Capa = require('../models/Capa');
+    assert.deepEqual(await read('qms/capa'), []);
+    assert.deepEqual(await read('qms/capa/dashboard'), { total: 0, open: 0, inProgress: 0, overdue: 0, closed: 0 });
+    const yesterday = new Date(Date.now() - 86400000);
+    const cases = [['Open', yesterday], ['Open', new Date()], ['Open', null], ['Under Review', yesterday],
+      ['Verification', new Date(Date.now() + 86400000)], ['Closed', yesterday]];
+    await Capa.create(cases.map(([status, targetDate], index) => ({
+      capaId: 'CAPA-' + index, status, targetDate, source: 'Audit', rootCause: 'Test',
+      description: 'Test action', correctiveAction: 'Correction', preventiveAction: 'Prevention',
+    })));
+    const actions = await read('qms/capa');
+    const totals = await read('qms/capa/dashboard');
+    assert.deepEqual(totals, { total: 6, open: 3, inProgress: 2, overdue: 2, closed: 1 });
+    for (const key of ['open', 'inProgress', 'overdue', 'closed']) {
+      assert.equal(actions.filter(row => row.metrics[key]).length, totals[key]);
+    }
+    assert.deepEqual(actions.filter(row => row.metrics.overdue).map(row => row.capaId).sort(), ['CAPA-0', 'CAPA-3']);
     const { Visibility } = require('../utils/moduleAccess');
-    await Visibility.create({ _id: 'workspace', denied: ['QualityManager:change-management:view'] });
-    for (const suffix of ['', '/dashboard']) {
-      const response = await fetch(new URL('/api/' + changePath + suffix, base), { headers: headers(manager) });
-      assert.equal(response.status, 403);
+    await Visibility.create({ _id: 'workspace', denied: ['QualityManager:change-management:view', 'QualityManager:capa:view'] });
+    for (const endpoint of [changePath, 'qms/capa']) {
+      for (const suffix of ['', '/dashboard']) {
+        const response = await fetch(new URL('/api/' + endpoint + suffix, base), { headers: headers(manager) });
+        assert.equal(response.status, 403);
+      }
     }
     const KPI = require('../models/KPIIndicator');
     await KPI.collection.insertMany([

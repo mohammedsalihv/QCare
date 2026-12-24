@@ -10,6 +10,7 @@ const {
   createDeviation,
   updateDeviation,
   getCapas,
+  getCapaDashboard,
   createCapa,
   updateCapa,
   getSuppliers,
@@ -33,6 +34,7 @@ router.route('/deviations/:id')
   .put(protect, updateDeviation);
 
 // CAPAs
+router.get('/capa/dashboard', protect, getCapaDashboard);
 router.route('/capa')
   .get(protect, getCapas)
   .post(protect, createCapa);

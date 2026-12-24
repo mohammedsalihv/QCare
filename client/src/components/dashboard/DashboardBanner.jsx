@@ -1,6 +1,7 @@
 import { createElement, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { changeList, changeMetrics } from '../../utils/changeMetrics';
+import { capaList, capaMetrics } from '../../utils/capaMetrics';
 import { Activity, ChevronLeft, ChevronRight, ClipboardCheck, GraduationCap, Pause, Play, Clock3, Search, CircleAlert, CircleCheck } from 'lucide-react';
 
 const incidentMetrics = [
@@ -19,12 +20,13 @@ function Metric({ to, label, children }) {
   return to ? <Link className="qd-metric-link" to={to} aria-label={label}>{children}</Link> : children;
 }
 
-export default function DashboardBanner({ name, loading, updated, connected, kpi, audit, training, incidents, changes }) {
+export default function DashboardBanner({ name, loading, updated, connected, kpi, audit, training, incidents, changes, capas }) {
   const showIncidents = incidents !== undefined;
   const showChanges = changes !== undefined;
   const labels = ['Quality and safety', 'Clinical audits', 'Staff training'];
   if (showIncidents) labels.push('Incident management');
   if (showChanges) labels.push('Change management');
+  if (capas !== undefined) labels.push('CAPA');
   const count = labels.length;
   const [position, setIndex] = useState(0);
   const index = position % count;
@@ -124,6 +126,18 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
       {changeMetrics.map(([key, label, Icon]) => <div key={key} className={'qd-change-' + key}>
         <dt>{createElement(Icon, { size: 16, 'aria-hidden': true })}{label}</dt>
         <dd><Link to={changeList(label)} aria-label={label + ' change requests, ' + displayCount(changes, key)}>{displayCount(changes, key)}</Link></dd>
+      </div>)}
+    </dl>,
+  });
+
+  if (capas !== undefined) slides.push({
+    theme: 'capa', tag: 'Corrective & preventive actions',
+    title: <Link to={capaList()}><strong>{displayCount(capas, 'total')}</strong> Total CAPAs</Link>,
+    copy: loading || !capas ? fallback : 'In Progress includes review and verification. Overdue CAPAs can also be open or in progress.',
+    visual: <dl className="qd-incident-grid">
+      {capaMetrics.map(([key, label, Icon]) => <div key={key} className={'qd-capa-' + key}>
+        <dt>{createElement(Icon, { size: 16, 'aria-hidden': true })}{label}</dt>
+        <dd><Link to={capaList(label)} aria-label={label + ' CAPAs, ' + displayCount(capas, key)}>{displayCount(capas, key)}</Link></dd>
       </div>)}
     </dl>,
   });
