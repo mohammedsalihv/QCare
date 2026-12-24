@@ -1,12 +1,13 @@
 import { createElement, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Activity, ChevronLeft, ChevronRight, ClipboardCheck, GraduationCap, Pause, Play, Clock3, Search, CircleAlert, CircleCheck } from 'lucide-react';
 
 const labels = ['Quality and safety', 'Clinical audits', 'Staff training', 'Incident management'];
 const incidentMetrics = [
-  ['pending', 'Pending', Clock3],
-  ['investigating', 'Under investigation', Search],
-  ['overdue', 'Overdue', CircleAlert],
-  ['closed', 'Closed', CircleCheck],
+  ['pending', 'Pending', Clock3, '?status=Pending'],
+  ['investigating', 'Under investigation', Search, '?view=investigations'],
+  ['overdue', 'Overdue', CircleAlert, '?view=overdue'],
+  ['closed', 'Closed', CircleCheck, '?status=Closed'],
 ];
 const motion = '(prefers-reduced-motion: reduce)';
 
@@ -92,12 +93,12 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
 
   if (showIncidents) slides.push({
     theme: 'incidents', tag: 'Incident management',
-    title: <><strong>{incidentCount('total')}</strong> Total incidents</>,
+    title: <Link to="/dashboard/incidents"><strong>{incidentCount('total')}</strong> Total incidents</Link>,
     copy: loading || !incidents ? fallback : 'Counts cover incidents you can view. Overdue incidents may also appear in another category.',
     visual: <dl className="qd-incident-grid">
-      {incidentMetrics.map(([key, label, Icon]) => <div key={key} className={'qd-incident-' + key}>
+      {incidentMetrics.map(([key, label, Icon, filter]) => <div key={key} className={'qd-incident-' + key}>
         <dt>{createElement(Icon, { size: 16, 'aria-hidden': true })}{label}</dt>
-        <dd>{incidentCount(key)}</dd>
+        <dd><Link to={'/dashboard/incidents' + filter} aria-label={label + ' incidents, ' + incidentCount(key)}>{incidentCount(key)}</Link></dd>
       </div>)}
     </dl>,
   });
@@ -108,7 +109,7 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
     <div className="qd-banner-stack" aria-live={paused ? 'polite' : 'off'}>
       {slides.map(({ theme, tag, title, copy, visual }, i) =>
         <div key={theme} className={'qd-hero qd-banner-' + theme} role="group" aria-roledescription="slide"
-          aria-label={(i + 1) + ' of ' + count} aria-hidden={index !== i}>
+          aria-label={(i + 1) + ' of ' + count} aria-hidden={index !== i} inert={index !== i}>
           <div className="qd-hero-copy">
             <span className="qd-hero-tag"><span />{tag}</span>
             <h2>{title}</h2><p>{copy}</p>
