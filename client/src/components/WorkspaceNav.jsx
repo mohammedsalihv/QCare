@@ -3,8 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Bell, ChevronDown, PanelRightOpen, Pause, Play, Search } from 'lucide-react';
 import WorkspaceSidebar from './WorkspaceSidebar';
 import useFloatingWorkspaceLauncher from '../hooks/useFloatingWorkspaceLauncher';
-import { availableWorkspaces, workspacePath, matchesToolSearch, isComingSoon } from '../utils/workspaces';
-import ComingSoonTool from './ComingSoonTool';
+import { workspacePath, matchesToolSearch } from '../utils/workspaces';
+import { useWorkspaces } from '../hooks/useModuleVisibility';
 import { useNotification } from './NotificationContext';
 import qcareLogo from '../assets/qcare-brand-logo.png';
 import '../navbar.css';
@@ -41,7 +41,7 @@ export default function WorkspaceNav({ user, openProfileDrawer }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { feedNotifications, confirm } = useNotification();
-  const groups = availableWorkspaces(user?.role);
+  const groups = useWorkspaces(user?.role);
   const matches = groups.flatMap(group => group.links.map(([label, slug]) => ({ label, slug, group: group.name }))).filter(item => matchesToolSearch(search, item.label, item.slug, item.group));
   const unread = feedNotifications.filter(item => !item.isRead).length;
   const open = () => { setSearchOpen(false); if (!navigationDrawer.current?.open) navigationDrawer.current?.showModal(); };
@@ -99,7 +99,7 @@ export default function WorkspaceNav({ user, openProfileDrawer }) {
             event.preventDefault();
             searchBox.current?.querySelector('.qc-header-search-results a')?.focus();
           }
-          if (event.key === 'Enter' && matches.length && searchOpen && !isComingSoon(matches[0].slug)) {
+          if (event.key === 'Enter' && matches.length && searchOpen) {
             event.preventDefault();
             navigate(workspacePath(matches[0].slug));
             setSearch('');
@@ -109,9 +109,7 @@ export default function WorkspaceNav({ user, openProfileDrawer }) {
         {searchOpen && search.trim() && <div id="qc-tool-search-results" className="qc-header-search-results" onKeyDown={event => {
           if (event.key === 'Escape') { setSearchOpen(false); searchInput.current?.focus(); }
         }}><div className="qc-eyebrow">RELATED TOOLS</div>{matches.length ? matches.map(item =>
-          isComingSoon(item.slug)
-            ? <ComingSoonTool key={item.slug} label={item.label} group={item.group} />
-            : <Link key={item.slug} to={workspacePath(item.slug)} onClick={() => { setSearch(''); setSearchOpen(false); }}><span>{item.label}<small>{item.group}</small></span><ArrowUpRight size={16} /></Link>
+          <Link key={item.slug} to={workspacePath(item.slug)} onClick={() => { setSearch(''); setSearchOpen(false); }}><span>{item.label}<small>{item.group}</small></span><ArrowUpRight size={16} /></Link>
         ) : <p>No matching tools. Try “incident”, “audit” or “indicator”.</p>}</div>}
       </div>
       <Link to="/notifications" className="qc-icon-button" aria-label={`${unread} unread notifications`}><Bell size={20} />{unread > 0 && <span className="qc-notification-dot" />}</Link>
