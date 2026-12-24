@@ -3,9 +3,10 @@ import Select from './../components/Select';
 import { createElement, useEffect, useState } from 'react';
 import axios from 'axios';
 import '../dashboard.css';
-import { Activity, Bell, CalendarDays, ChartNoAxesCombined, ClipboardCheck, GraduationCap, RefreshCw, ShieldAlert, Target, TrendingUp } from 'lucide-react';
+import { Bell, CalendarDays, ChartNoAxesCombined, ClipboardCheck, GraduationCap, RefreshCw, ShieldAlert, Target, TrendingUp } from 'lucide-react';
 import { AreaChart, Area, BarChart, Bar, Cell, PieChart, Pie, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import DashboardLayout from '../components/DashboardLayout';
+import DashboardBanner from '../components/dashboard/DashboardBanner';
 import OrganizationSnapshot from '../components/dashboard/OrganizationSnapshot';
 import ModuleOverview from '../components/dashboard/ModuleOverview';
 import { useNotification } from '../components/NotificationContext';
@@ -70,12 +71,13 @@ export default function Dashboard() {
   const visibleTrend = trendView === 'recent' ? trend.slice(-2) : trend;
   const auditStatuses = audit?.counts?.map(row => ({ name: String(row._id || 'Unclassified').replaceAll('-', ' '), count: row.count })) || [];
   const statusData = indicatorStatuses.filter(([, count]) => count > 0).map(([name, value], index) => ({ name, value, color: ['#0f9b8e', '#eeac56', '#ed7b8b'][index] }));
-  const onTrack = kpi?.stats?.total ? Math.round(kpi.stats.onTrack / kpi.stats.total * 100) : null;
   const ready = !loading;
   const empty = (available, label) => <div className="qd-empty"><ChartNoAxesCombined size={30} /><strong>{loading ? 'Updating your overview' : available ? `No ${label} yet` : 'Data unavailable'}</strong><span>{loading ? 'Your latest data is on its way.' : available ? 'Statistics will appear as records are added.' : 'Try refreshing to reconnect this data source.'}</span></div>;
   return <DashboardLayout><div className="qd-dashboard" aria-busy={loading}>
     <header className="qd-heading"><div><p className="qd-eyebrow">QCARE / ANALYTICS</p><h1>Organization overview<span>.</span></h1><p>A connected view of quality, safety and organizational readiness.</p></div><div className="qd-heading-actions"><DashboardClock /><button className="qd-refresh" type="button" disabled={loading} onClick={() => { setLoading(true); setRevision(value => value + 1); }}><RefreshCw size={16} className={loading ? 'qc-analytics-spinning' : ''} />{loading ? 'Updating' : 'Refresh'}</button></div></header>
-    <section className="qd-hero"><div className="qd-hero-copy"><span className="qd-hero-tag"><span />YOUR ORGANIZATION, AT A GLANCE</span><h2>Quality & safety<br />at a glance.</h2><p>Welcome back, {user.employeeName?.split(' ')[0] || 'colleague'}. Here is how your organization is performing across quality, safety and staff readiness.</p><div className="qd-hero-meta" role="status"><Activity size={15} />{loading ? 'Gathering the latest statistics' : unavailable ? `${sources.length - unavailable} of ${sources.length} analytics sources connected` : 'All analytics sources connected'}{!loading && updated && <span>Checked {updated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}</div></div><div className="qd-hero-score"><span className="qd-hero-orbit" aria-hidden="true" /><div className="qd-score-ring" style={{ '--score': `${ready && onTrack != null ? onTrack * 3.6 : 0}deg` }}><div><strong>{ready && onTrack != null ? `${onTrack}%` : '—'}</strong><span>on track</span></div></div><p>Approved indicator health</p><small>{ready && kpi ? `${kpi.stats.onTrack} of ${kpi.stats.total} records on track` : loading ? 'Loading indicator data' : 'Indicator data unavailable'}</small></div></section>
+    <DashboardBanner name={user.employeeName?.split(' ')[0] || 'colleague'} loading={loading} updated={updated}
+      connected={unavailable ? (sources.length - unavailable) + ' of ' + sources.length + ' analytics sources connected' : 'All analytics sources connected'}
+      kpi={kpi} audit={audit} training={training} />
     <OrganizationSnapshot overview={overview} loading={loading} canManage={canManage} />
     <section className="qd-metrics" aria-label="Key statistics">{cards.map(({ label, value, detail, Icon }, index) => <article className={`qd-metric qd-tone-${index}`} key={label}><div className="qd-metric-top"><span className="qd-metric-icon">{createElement(Icon, { size: 21 })}</span><span className="qd-metric-scope">{index === 3 ? 'Staff readiness' : 'All records'}</span></div><h2>{label}</h2><strong>{loading ? '…' : display(value)}</strong><p>{ready && value == null ? 'Data unavailable' : detail}</p></article>)}</section>
     <div className="qd-chart-row">
