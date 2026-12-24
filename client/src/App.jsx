@@ -1,4 +1,5 @@
 import IncidentEdit from './pages/IncidentEdit';
+import ModuleGate from './components/ModuleGate';
 import IncidentAuditLog from './pages/IncidentAuditLog';
 import IncidentDetail from './pages/IncidentDetail';
 import IncidentRouting from './pages/IncidentRouting';
@@ -90,6 +91,7 @@ function App() {
   return (
     <NotificationProvider>
       <BrowserRouter>
+        <ModuleGate>
         <Routes>
           <Route path="/" element={<Login/>} />
           <Route path="/dashboard" element={<Dashboard/>} />
@@ -141,6 +143,7 @@ function App() {
           <Route path="/dashboard/key-performance-indicator" element={<IndicatorWorkspace/>} />
           <Route path="/dashboard/indicator-settings" element={<KeyPerformanceIndicator/>} />
         </Routes>
+        </ModuleGate>
       </BrowserRouter>
     </NotificationProvider>
   );
