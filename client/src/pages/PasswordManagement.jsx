@@ -20,7 +20,9 @@ import {
   EyeOff
 } from 'lucide-react';
 
+import { useActionAllowed } from '../hooks/useModuleVisibility';
 const PasswordManagement = () => {
+  const canEdit = useActionAllowed('password-management', 'edit');
   const [users, setUsers] = useState([
     { id: 1, name: 'Dr. Sarah Wilson', username: 's.wilson', email: 's.wilson@cmcholding.local', authSource: 'LDAP', forceReset: false, lastChanged: '2026-03-12' },
     { id: 2, name: 'Mohammed Salih', username: 'm.salih', email: 'm.salih@cmcholding.local', authSource: 'Local', forceReset: false, lastChanged: '2026-05-20' },
@@ -59,17 +61,20 @@ const PasswordManagement = () => {
 
   const handleResetSubmit = (e) => {
     e.preventDefault();
+    if (!canEdit) return;
     alert(`Password for user ${selectedUser.name} has been manually updated. The user will be notified.`);
     setShowResetModal(false);
   };
 
   const handlePolicyChange = (e) => {
+    if (!canEdit) return;
     const value = e.target.type === 'checkbox' ? e.target.checked : parseInt(e.target.value);
     setPolicy({ ...policy, [e.target.name]: value });
   };
 
   const handleSavePolicy = (e) => {
     e.preventDefault();
+    if (!canEdit) return;
     alert('Security and password validation policies saved successfully!');
   };
 
@@ -157,7 +162,7 @@ const PasswordManagement = () => {
                         <td className="px-6 py-4 text-[13px] text-slate-600 font-mono font-semibold">{user.lastChanged}</td>
                         <td className="px-6 py-4">
                            <button 
-                             onClick={() => handleToggleForceReset(user.id)}
+                             disabled={!canEdit} onClick={() => canEdit && handleToggleForceReset(user.id)}
                              disabled={user.authSource === 'LDAP'}
                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12px] font-semibold normal-case tracking-normal transition-colors ${
                                user.authSource === 'LDAP'
@@ -183,7 +188,7 @@ const PasswordManagement = () => {
                         <td className="px-6 py-4 text-right pr-8">
                            {user.authSource === 'Local' ? (
                              <button 
-                               onClick={() => handleResetClick(user)}
+                               disabled={!canEdit} onClick={() => canEdit && handleResetClick(user)}
                                className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 flex items-center gap-1.5 text-[12px] font-semibold normal-case tracking-normal hover:border-slate-800 hover:text-slate-800 transition-all duration-300 active:scale-95 shadow-sm"
                              >
                                 <RefreshCcw className="w-3.5 h-3.5" />

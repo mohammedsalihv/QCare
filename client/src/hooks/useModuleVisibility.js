@@ -4,6 +4,14 @@ import { availableWorkspaces, defaultHidden } from '../utils/workspaces';
 
 export const VisibilityContext = createContext({ hidden: defaultHidden });
 export const accessKey = slug => slug === 'user-assignment' ? 'users' : slug;
+export const isDenied = (rules, role, slug, action) => {
+  const key = role + ':' + accessKey(slug);
+  return rules.includes(key) || rules.includes(key + ':' + action);
+};
+export function useActionAllowed(slug, action) {
+  const { denied = [], role } = useContext(VisibilityContext);
+  return !isDenied(denied, role, slug, action);
+}
 export function roleKey(role) {
   const name = role?.replace(/\s/g, '').toLowerCase();
   return ({ superadmin: 'SuperAdmin', admin: 'admin', qualitymanager: 'QualityManager',
@@ -12,7 +20,7 @@ export function roleKey(role) {
 export function useWorkspaces(role) {
   const { hidden, denied = [] } = useContext(VisibilityContext);
   return availableWorkspaces(role, hidden).map(group => ({
-    ...group, links: group.links.filter(([, slug]) => !denied.includes(roleKey(role) + ':' + accessKey(slug))),
+    ...group, links: group.links.filter(([, slug]) => !isDenied(denied, roleKey(role), slug, 'view')),
   }));
 }
 
