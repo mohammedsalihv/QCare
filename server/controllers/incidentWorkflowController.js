@@ -6,11 +6,12 @@ const { accessQuery, applyCommand, record, fail } = require('../utils/incidentWo
 const populate = query => query.populate([{ path: 'reportedBy assignedTo primaryResponsible secondaryResponsible closedBy opinions.recipient opinions.requestedBy', select: 'employeeName employeeId' }, { path: 'involvedStaff notifyStaff actions.owner actions.completedBy', select: 'employeeName employeeId' }]);
 const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const done = ['Closed', 'Rejected', 'Duplicate'];
+const investigationStatuses = ['Accepted', 'Investigating', 'Reopened'];
 function filters(user, params) {
   const clauses = [accessQuery(user)];
   const queues = {
     acceptance: ['Pending', 'Needs clarification'],
-    investigations: ['Accepted', 'Investigating', 'Reopened'],
+    investigations: investigationStatuses,
     actions: ['Investigating', 'Reopened', 'Action in progress'],
     approvals: ['Closure review', 'Resolved']
   };
@@ -116,6 +117,25 @@ async function pdf(req, res) {
     res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="${row.incidentId}.pdf"`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).send(report);
   } catch (error) { respondError(res, error); }
 }
+async function dashboard(req, res) {
+  try {
+    const [statuses, overdue] = await Promise.all([
+      Incident.aggregate([
+        { $match: accessQuery(req.user) },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Incident.countDocuments(filters(req.user, { overdue: 'yes' })),
+    ]);
+    const counts = new Map(statuses.map(row => [row._id, row.count]));
+    res.set('Cache-Control', 'no-store').json({
+      total: statuses.reduce((sum, row) => sum + row.count, 0),
+      pending: counts.get('Pending') ?? 0,
+      investigating: investigationStatuses.reduce((sum, status) => sum + (counts.get(status) ?? 0), 0),
+      overdue,
+      closed: counts.get('Closed') ?? 0,
+    });
+  } catch (error) { respondError(res, error); }
+}
 async function summaryPdf(req, res) {
   try {
     const query = filters(req.user, req.query);
@@ -128,4 +148,4 @@ async function summaryPdf(req, res) {
     res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="incident-summary.pdf"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }).send(report);
   } catch (error) { respondError(res, error); }
 }
-module.exports = { list, detail, command, evidence, exportCsv, pdf, summaryPdf, accessQuery };
+module.exports = { list, detail, command, evidence, exportCsv, pdf, summaryPdf, dashboard, accessQuery };
