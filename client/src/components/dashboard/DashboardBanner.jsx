@@ -1,11 +1,20 @@
-import { useEffect, useState } from 'react';
-import { Activity, ChevronLeft, ChevronRight, ClipboardCheck, GraduationCap, Pause, Play } from 'lucide-react';
+import { createElement, useEffect, useState } from 'react';
+import { Activity, ChevronLeft, ChevronRight, ClipboardCheck, GraduationCap, Pause, Play, Clock3, Search, CircleAlert, CircleCheck } from 'lucide-react';
 
-const labels = ['Quality and safety', 'Clinical audits', 'Staff training'];
+const labels = ['Quality and safety', 'Clinical audits', 'Staff training', 'Incident management'];
+const incidentMetrics = [
+  ['pending', 'Pending', Clock3],
+  ['investigating', 'Under investigation', Search],
+  ['overdue', 'Overdue', CircleAlert],
+  ['closed', 'Closed', CircleCheck],
+];
 const motion = '(prefers-reduced-motion: reduce)';
 
-export default function DashboardBanner({ name, loading, updated, connected, kpi, audit, training }) {
-  const [index, setIndex] = useState(0);
+export default function DashboardBanner({ name, loading, updated, connected, kpi, audit, training, incidents }) {
+  const showIncidents = incidents !== undefined;
+  const count = showIncidents ? labels.length : labels.length - 1;
+  const [position, setIndex] = useState(0);
+  const index = position % count;
   const [paused, setPaused] = useState(() => window.matchMedia(motion).matches);
   const [hover, setHover] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
@@ -25,13 +34,13 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
 
   useEffect(() => {
     if (stopped) return;
-    const timer = window.setInterval(() => setIndex(i => (i + 1) % labels.length), 8000);
+    const timer = window.setInterval(() => setIndex(i => (i + 1) % count), 8000);
     return () => window.clearInterval(timer);
-  }, [stopped]);
+  }, [stopped, count]);
 
   const select = next => {
     setPaused(true);
-    setIndex((next + labels.length) % labels.length);
+    setIndex((next + count) % count);
   };
   const stats = !loading && kpi?.stats;
   const score = stats?.total ? Math.round(stats.onTrack / stats.total * 100) : null;
@@ -40,6 +49,7 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
   const complete = counts ? counts.find(item => item._id === 'completed')?.count ?? 0 : null;
   const staff = !loading && training;
   const fallback = loading ? 'Loading data…' : 'Data unavailable';
+  const incidentCount = key => loading ? '…' : incidents?.[key]?.toLocaleString() ?? '—';
   const slides = [
     {
       theme: 'quality', tag: 'Organization overview',
@@ -80,13 +90,25 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
     },
   ];
 
+  if (showIncidents) slides.push({
+    theme: 'incidents', tag: 'Incident management',
+    title: <><strong>{incidentCount('total')}</strong> Total incidents</>,
+    copy: loading || !incidents ? fallback : 'Counts cover incidents you can view. Overdue incidents may also appear in another category.',
+    visual: <dl className="qd-incident-grid">
+      {incidentMetrics.map(([key, label, Icon]) => <div key={key} className={'qd-incident-' + key}>
+        <dt>{createElement(Icon, { size: 16, 'aria-hidden': true })}{label}</dt>
+        <dd>{incidentCount(key)}</dd>
+      </div>)}
+    </dl>,
+  });
+
   return <section className="qd-banner" aria-label="Dashboard highlights" aria-roledescription="carousel"
     onPointerEnter={event => { if (event.pointerType === 'mouse') setHover(true); }} onPointerLeave={() => setHover(false)}
     onFocus={event => { if (event.target.matches(':focus-visible')) setPaused(true); }}>
     <div className="qd-banner-stack" aria-live={paused ? 'polite' : 'off'}>
       {slides.map(({ theme, tag, title, copy, visual }, i) =>
         <div key={theme} className={'qd-hero qd-banner-' + theme} role="group" aria-roledescription="slide"
-          aria-label={(i + 1) + ' of ' + labels.length} aria-hidden={index !== i}>
+          aria-label={(i + 1) + ' of ' + count} aria-hidden={index !== i}>
           <div className="qd-hero-copy">
             <span className="qd-hero-tag"><span />{tag}</span>
             <h2>{title}</h2><p>{copy}</p>
@@ -105,7 +127,7 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
           {paused ? <Play size={15} /> : <Pause size={15} />}
         </button>
         <button type="button" aria-label="Previous slide" onClick={() => select(index - 1)}><ChevronLeft size={18} /></button>
-        {labels.map((label, i) => <button key={label} type="button" aria-label={label} aria-current={i === index} onClick={() => select(i)}><span /></button>)}
+        {labels.slice(0, count).map((label, i) => <button key={label} type="button" aria-label={label} aria-current={i === index} onClick={() => select(i)}><span /></button>)}
         <button type="button" aria-label="Next slide" onClick={() => select(index + 1)}><ChevronRight size={18} /></button>
       </div>
     </div>
