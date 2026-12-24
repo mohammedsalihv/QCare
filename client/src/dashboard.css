@@ -185,10 +185,10 @@
 .qd-incident-overdue { color: #ffabab; }
 .qd-incident-closed { color: #89ebc6; }
 @media (min-width: 521px) and (max-width: 900px) {
-  .qd-banner .qd-banner-incidents { grid-template-columns: 1fr 215px; gap: 12px; }
+  .qd-banner .qd-banner-incidents { grid-template-columns: minmax(0, 1fr) 215px; gap: 12px; padding-right: 70px; }
   .qd-incident-grid { grid-template-columns: 1fr; gap: 6px; }
-  .qd-incident-grid > div { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; gap: 6px; }
-  .qd-incident-grid dd { margin: 0; font-size: 19px; }
+  .qd-incident-grid > div { display: flex; align-items: center; flex-direction: row-reverse; justify-content: flex-end; padding: 8px 10px; gap: 10px; }
+  .qd-incident-grid dd { margin: 0; min-width: 2ch; font-size: 19px; }
 }
 @media (max-width: 520px) {
   .qd-banner .qd-banner-incidents { grid-template-columns: 1fr; }
