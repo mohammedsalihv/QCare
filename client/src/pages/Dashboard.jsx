@@ -38,11 +38,13 @@ export default function Dashboard() {
   const [trendView, setTrendView] = useState('all');
   const canViewIncidents = useActionAllowed('incidents', 'view');
   const canViewChanges = useActionAllowed('change-management', 'view');
+  const canViewCapa = useActionAllowed('capa', 'view');
   const feeds = useMemo(() => [
     ...sources,
     ...(canViewIncidents ? [['incidents', '/api/incidents/dashboard']] : []),
     ...(canViewChanges ? [['changes', '/api/qms/change-requests/dashboard']] : []),
-  ], [canViewIncidents, canViewChanges]);
+    ...(canViewCapa ? [['capas', '/api/qms/capa/dashboard']] : []),
+  ], [canViewIncidents, canViewChanges, canViewCapa]);
   useEffect(() => {
     const controller = new AbortController();
     Promise.allSettled(feeds.map(([, url]) => axios.get(url, { ...getAuthConfig(), signal: controller.signal, timeout: 15000 }))).then(results => {
@@ -87,6 +89,7 @@ export default function Dashboard() {
       connected={unavailable ? (feeds.length - unavailable) + ' of ' + feeds.length + ' analytics sources connected' : 'All analytics sources connected'}
       incidents={canViewIncidents ? data.incidents ?? null : undefined}
       changes={canViewChanges ? data.changes ?? null : undefined}
+      capas={canViewCapa ? data.capas ?? null : undefined}
       kpi={kpi} audit={audit} training={training} />
     <OrganizationSnapshot overview={overview} loading={loading} canManage={canManage} />
     <section className="qd-metrics" aria-label="Key statistics">{cards.map(({ label, value, detail, Icon }, index) => <article className={`qd-metric qd-tone-${index}`} key={label}><div className="qd-metric-top"><span className="qd-metric-icon">{createElement(Icon, { size: 21 })}</span><span className="qd-metric-scope">{index === 3 ? 'Staff readiness' : 'All records'}</span></div><h2>{label}</h2><strong>{loading ? '…' : display(value)}</strong><p>{ready && value == null ? 'Data unavailable' : detail}</p></article>)}</section>

@@ -2,7 +2,9 @@ import Permit from '../components/Permit';
 import { StatusBadge } from '../components/Indicators';
 import { getAuthConfig } from '../utils/authConfig';
 import UserSelect from '../components/UserSelect';
-import React, { useState, useEffect } from 'react';
+import { createElement, useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { capaMetrics, capaList } from '../utils/capaMetrics';
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
 import { useNotification } from '../components/NotificationContext';
@@ -12,12 +14,7 @@ import {
   XCircle, 
   Loader2, 
   Calendar,
-  AlertCircle,
   ShieldCheck,
-  CheckCircle,
-  FileText,
-  User,
-  ArrowRight
 } from 'lucide-react';
 
 const CapaManagement = () => {
@@ -38,24 +35,18 @@ const CapaManagement = () => {
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
   const isManager = ['SuperAdmin', 'QualityManager', 'admin'].includes(userInfo.role);
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const config = getAuthConfig();
-      
-      const capasRes = await axios.get('/api/qms/capa', config);
-      
-      setCapas(capasRes.data);
-    } catch (error) {
-      showNotification('Failed to load CAPA data', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
+  const [params] = useSearchParams();
+  const [revision, setRevision] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const refresh = () => { setLoading(true); setRevision(value => value + 1); };
   useEffect(() => {
-    fetchData();
-  }, []);
+    const controller = new AbortController();
+    axios.get('/api/qms/capa', { ...getAuthConfig(), signal: controller.signal })
+      .then(({ data }) => { setCapas(data); setFailed(false); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [revision]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -83,8 +74,8 @@ const CapaManagement = () => {
       setAssignedTo('');
       setTargetDate('');
 
-      fetchData();
-    } catch (error) {
+      refresh();
+    } catch {
       showNotification('Failed to submit CAPA', 'error');
     }
   };
@@ -94,17 +85,15 @@ const CapaManagement = () => {
       const config = getAuthConfig();
       await axios.put(`/api/qms/capa/${id}`, { status }, config);
       showNotification(`CAPA set to ${status}`, 'success');
-      fetchData();
-    } catch (error) {
+      refresh();
+    } catch {
       showNotification('Failed to update status', 'error');
     }
   };
 
-  // Stats calculation
-  const total = capas.length;
-  const openCapas = capas.filter(c => c.status === 'Open').length;
-  const underReview = capas.filter(c => c.status === 'Under Review').length;
-  const closed = capas.filter(c => c.status === 'Closed').length;
+  const selected = capaMetrics.find(([, label]) => label === params.get('status'));
+  const matching = selected ? capas.filter(row => row.metrics[selected[0]]) : capas;
+  const colors = { total: 'text-slate-800', open: 'text-amber-700', inProgress: 'text-blue-700', overdue: 'text-rose-700', closed: 'text-teal-700' };
 
   return (
     <DashboardLayout title="CAPA Management">
@@ -131,56 +120,36 @@ const CapaManagement = () => {
            </button></Permit>
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Total CAPAs</p>
-              <h3 className="text-3xl font-semibold text-slate-800 mt-2">{total}</h3>
-            </div>
-            <div className="w-12 h-12 bg-slate-50 text-slate-800 font-semibold rounded-2xl flex items-center justify-center"><FileText className="w-6 h-6" /></div>
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Active / Open</p>
-              <h3 className="text-3xl font-semibold text-amber-600 mt-2">{openCapas}</h3>
-            </div>
-            <div className="w-12 h-12 bg-amber-50 text-amber-600 rounded-2xl flex items-center justify-center"><AlertCircle className="w-6 h-6 animate-pulse" /></div>
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Verification Pending</p>
-              <h3 className="text-3xl font-semibold text-slate-800 mt-2">{underReview}</h3>
-            </div>
-            <div className="w-12 h-12 bg-slate-100 text-slate-800 rounded-2xl flex items-center justify-center"><ShieldCheck className="w-6 h-6" /></div>
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Verified & Closed</p>
-              <h3 className="text-3xl font-semibold text-teal-600 mt-2">{closed}</h3>
-            </div>
-            <div className="w-12 h-12 bg-teal-50 text-teal-600 rounded-2xl flex items-center justify-center"><CheckCircle className="w-6 h-6" /></div>
-          </div>
+        <nav aria-label="Filter CAPAs" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {[[ 'total', 'All CAPAs', ClipboardList ], ...capaMetrics].map(([key, label, Icon]) => {
+            const count = key === 'total' ? capas.length : capas.filter(row => row.metrics[key]).length;
+            return <Link key={key} to={capaList(key === 'total' ? '' : label)} aria-current={(selected?.[0] || 'total') === key ? 'page' : undefined}
+              className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hover:border-teal-600 aria-[current=page]:ring-2 aria-[current=page]:ring-teal-600">
+              <span className="block text-sm font-semibold text-slate-700">{label}</span>
+              <span className={'flex justify-between items-center text-2xl font-semibold mt-2 ' + colors[key]}>
+                {loading ? '…' : failed ? '—' : count}{createElement(Icon, {size: 22, 'aria-hidden': true})}
+              </span>
+            </Link>;
+          })}
+        </nav>
+        <div className="flex items-center justify-between flex-wrap gap-3">
+          <h3 className="font-semibold">CAPA inventory · {selected?.[1] || 'All statuses'}{!loading && !failed && ' (' + matching.length + ')'}</h3>
+          {selected && <Link className="text-sm text-teal-800 underline" to={capaList()}>Clear filter</Link>}
         </div>
-
-        {/* CAPA Cards */}
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <Loader2 className="w-8 h-8 animate-spin text-slate-800 font-semibold" />
           </div>
-        ) : capas.length === 0 ? (
+        ) : failed ? (
+          <p role="alert">Could not load CAPAs. <button onClick={refresh}>Retry</button></p>
+        ) : matching.length === 0 ? (
           <div className="bg-white border border-slate-100 rounded-2xl p-12 text-center text-slate-800 font-semibold">
-            No CAPA logs found. Click "Log New CAPA" to record corrective and preventive plans.
+            {selected ? 'No CAPAs match this filter.' : 'No CAPAs logged yet.'}
           </div>
         ) : (
           <div className="space-y-6">
-            <h3 className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal px-2">CAPA Inventory</h3>
-            
             <div className="grid grid-cols-1 gap-6">
-              {capas.map((capa) => (
+              {matching.map((capa) => (
                 <div key={capa._id} className="bg-white rounded-2xl border border-slate-100 p-8 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative overflow-hidden">
                   
                   {/* Status Bar Top */}
@@ -190,13 +159,14 @@ const CapaManagement = () => {
                       <span className="text-[12px] font-semibold text-slate-800 normal-case tracking-normal">Source: {capa.source}</span>
                     </div>
                     
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-wrap items-center gap-4">
                       {capa.targetDate && (
                         <div className="flex items-center gap-1.5 text-[12px] font-semibold text-slate-800 normal-case tracking-normal bg-slate-50 px-3 py-1.5 rounded-lg">
                           <Calendar className="w-3.5 h-3.5" />
-                          Target: {new Date(capa.targetDate).toLocaleDateString()}
+                          Target: {new Date(capa.targetDate).toLocaleDateString('en-GB', { timeZone: 'Asia/Dubai', dateStyle: 'medium' })}
                         </div>
                       )}
+                      {capa.metrics.overdue && <StatusBadge value="Overdue" />}
                       <StatusBadge value={capa.status} />
                     </div>
                   </div>
