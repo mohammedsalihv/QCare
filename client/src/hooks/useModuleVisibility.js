@@ -3,8 +3,17 @@ import axios from 'axios';
 import { availableWorkspaces, defaultHidden } from '../utils/workspaces';
 
 export const VisibilityContext = createContext({ hidden: defaultHidden });
+export const accessKey = slug => slug === 'user-assignment' ? 'users' : slug;
+export function roleKey(role) {
+  const name = role?.replace(/\s/g, '').toLowerCase();
+  return ({ superadmin: 'SuperAdmin', admin: 'admin', qualitymanager: 'QualityManager',
+    quality: 'QualityManager', qualityofficer: 'QualityOfficer', staff: 'user', user: 'user' })[name] || role;
+}
 export function useWorkspaces(role) {
-  return availableWorkspaces(role, useContext(VisibilityContext).hidden);
+  const { hidden, denied = [] } = useContext(VisibilityContext);
+  return availableWorkspaces(role, hidden).map(group => ({
+    ...group, links: group.links.filter(([, slug]) => !denied.includes(roleKey(role) + ':' + accessKey(slug))),
+  }));
 }
 
 const endpoint = '/api/settings/module-visibility';
@@ -33,11 +42,11 @@ export function useModuleVisibility(token) {
       window.removeEventListener('focus', load);
     };
   }, [token]);
-  const save = async (hidden, revision) => {
-    const { data } = await axios.put(endpoint, { hidden, revision }, {
+  const save = async (hidden, revision, denied) => {
+    const { data } = await axios.put(endpoint, { hidden, revision, denied }, {
       headers: { Authorization: 'Bearer ' + token },
     });
     setSaved(data);
   };
-  return { hidden: saved?.hidden ?? defaultHidden, revision: saved?.revision, failed, save };
+  return { hidden: saved?.hidden ?? defaultHidden, denied: saved?.denied ?? [], revision: saved?.revision, failed, save };
 }

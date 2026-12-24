@@ -17,7 +17,7 @@ const protect = async (req, res, next) => {
       if (!req.user) return res.status(401).json({ message: "Not authorized, user no longer exists" });
       if (req.user.isActive === false || ['blocked', 'inactive'].includes(req.user.status)) return res.status(403).json({ message: "Your account is inactive or blocked" });
       req.user.role = normalizeRole(req.user.role);
-      next();
+      return require('../utils/moduleAccess').checkAccess(req, res, next);
     } catch (error) {
       console.error(error);
       res.status(401).json({ message: "Not authorized, token failed" });
