@@ -7,12 +7,14 @@ import { Bell, CalendarDays, ChartNoAxesCombined, ClipboardCheck, GraduationCap,
 import { AreaChart, Area, BarChart, Bar, Cell, PieChart, Pie, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import DashboardLayout from '../components/DashboardLayout';
 import DashboardBanner from '../components/dashboard/DashboardBanner';
+import { useActionAllowed } from '../hooks/useModuleVisibility';
 import OrganizationSnapshot from '../components/dashboard/OrganizationSnapshot';
 import ModuleOverview from '../components/dashboard/ModuleOverview';
 import { useNotification } from '../components/NotificationContext';
 import { getAuthConfig } from '../utils/authConfig';
 
 const sources = [['overview', '/api/dashboard/overview'], ['kpi', '/api/kpi/dashboard'], ['audit', '/api/audit/dashboard'], ['risk', '/api/risks/dashboard'], ['training', '/api/training/dashboard']];
+const withIncidents = [...sources, ['incidents', '/api/incidents/dashboard']];
 const total = rows => rows.reduce((sum, row) => sum + row.count, 0);
 const display = value => value == null ? '—' : value.toLocaleString();
 
@@ -35,16 +37,18 @@ export default function Dashboard() {
   const [revision, setRevision] = useState(0);
   const [updated, setUpdated] = useState(null);
   const [trendView, setTrendView] = useState('all');
+  const canViewIncidents = useActionAllowed('incidents', 'view');
+  const feeds = canViewIncidents ? withIncidents : sources;
   useEffect(() => {
     const controller = new AbortController();
-    Promise.allSettled(sources.map(([, url]) => axios.get(url, { ...getAuthConfig(), signal: controller.signal, timeout: 15000 }))).then(results => {
+    Promise.allSettled(feeds.map(([, url]) => axios.get(url, { ...getAuthConfig(), signal: controller.signal, timeout: 15000 }))).then(results => {
       if (controller.signal.aborted) return;
-      setData(Object.fromEntries(results.map((result, index) => [sources[index][0], result.status === 'fulfilled' ? result.value.data : null])));
+      setData(Object.fromEntries(results.map((result, index) => [feeds[index][0], result.status === 'fulfilled' ? result.value.data : null])));
       setUpdated(new Date());
       setLoading(false);
     });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, feeds]);
   const { overview, kpi, audit, risk, training } = data;
   const canManage = ['admin', 'superadmin'].includes(user.role?.toLowerCase());
   const cards = [
@@ -62,7 +66,7 @@ export default function Dashboard() {
   ];
   const indicatorStatuses = kpi ? [ ['On track', kpi.stats.onTrack, 'teal'], ['At risk', kpi.stats.atRisk, 'amber'], ['Breached', kpi.stats.breached, 'rose'] ] : [];
   const riskLevels = risk?.levels?.map(row => ({ name: row._id || 'Unclassified', count: row.count })) || [];
-  const unavailable = sources.filter(([key]) => data[key] === null || (key === 'overview' && overview?.unavailable?.length > 0)).length;
+  const unavailable = feeds.filter(([key]) => data[key] === null || (key === 'overview' && overview?.unavailable?.length > 0)).length;
   const palette = ['#0f9b8e', '#8b7be8', '#eeac56', '#ed7b8b', '#64748b'];
   const trend = (kpi?.trend || []).map(row => ({
     name: `${row._id.period} ${row._id.year}`,
@@ -76,7 +80,8 @@ export default function Dashboard() {
   return <DashboardLayout><div className="qd-dashboard" aria-busy={loading}>
     <header className="qd-heading"><div><p className="qd-eyebrow">QCARE / ANALYTICS</p><h1>Organization overview<span>.</span></h1><p>A connected view of quality, safety and organizational readiness.</p></div><div className="qd-heading-actions"><DashboardClock /><button className="qd-refresh" type="button" disabled={loading} onClick={() => { setLoading(true); setRevision(value => value + 1); }}><RefreshCw size={16} className={loading ? 'qc-analytics-spinning' : ''} />{loading ? 'Updating' : 'Refresh'}</button></div></header>
     <DashboardBanner name={user.employeeName?.split(' ')[0] || 'colleague'} loading={loading} updated={updated}
-      connected={unavailable ? (sources.length - unavailable) + ' of ' + sources.length + ' analytics sources connected' : 'All analytics sources connected'}
+      connected={unavailable ? (feeds.length - unavailable) + ' of ' + feeds.length + ' analytics sources connected' : 'All analytics sources connected'}
+      incidents={canViewIncidents ? data.incidents ?? null : undefined}
       kpi={kpi} audit={audit} training={training} />
     <OrganizationSnapshot overview={overview} loading={loading} canManage={canManage} />
     <section className="qd-metrics" aria-label="Key statistics">{cards.map(({ label, value, detail, Icon }, index) => <article className={`qd-metric qd-tone-${index}`} key={label}><div className="qd-metric-top"><span className="qd-metric-icon">{createElement(Icon, { size: 21 })}</span><span className="qd-metric-scope">{index === 3 ? 'Staff readiness' : 'All records'}</span></div><h2>{label}</h2><strong>{loading ? '…' : display(value)}</strong><p>{ready && value == null ? 'Data unavailable' : detail}</p></article>)}</section>

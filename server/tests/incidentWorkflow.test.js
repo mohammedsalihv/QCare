@@ -35,6 +35,13 @@ test('incident lifecycle, role boundaries, concurrency, evidence and exports', {
     assert.equal((await fetch(base + '/demo/practice', { method: 'POST', headers: headers(reviewer) })).status, 404);
     const created = await fetch(base, { method: 'POST', headers: headers(reporter), body: JSON.stringify({ title: '=Test report', description: 'Test facts', category: 'Safety', location: 'Test branch', dateOfIncident: '2025-01-01', severity: 'High' }) });
     assert.equal(created.status, 201); let row = await created.json();
+    const dashboard = async user => {
+      const response = await fetch(base + '/dashboard', { headers: headers(user) });
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    assert.deepEqual(await dashboard(reporter), { total: 1, pending: 1, investigating: 0, overdue: 0, closed: 0 });
+    assert.deepEqual(await dashboard(outsider), { total: 0, pending: 0, investigating: 0, overdue: 0, closed: 0 });
     const pendingPdf = await fetch(base + '/' + row._id + '/report.pdf', { headers: headers(reporter) });
     assert.equal(pendingPdf.status, 200, 'Pending incidents must also be downloadable');
     assert.equal(Buffer.from(await pendingPdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-');
@@ -57,6 +64,9 @@ test('incident lifecycle, role boundaries, concurrency, evidence and exports', {
     await command(reviewer, 'accept', { assignedTo: investigator._id, investigationDue: '2027-01-01', riskLevel: 'High' });
     assert.equal(await queueCount('acceptance'), 0);
     assert.equal(await queueCount('investigations'), 1);
+    assert.equal((await dashboard(investigator)).investigating, 1);
+    const overdueCount = (await (await fetch(base + '/register?overdue=yes', { headers: headers(reviewer) })).json()).total;
+    assert.equal((await dashboard(reviewer)).overdue, overdueCount);
     assert.equal((await fetch(url, { headers: headers(investigator) })).status, 200);
     await command(investigator, 'start');
     await command(reporter, 'requestOpinion', { recipient: consultant._id, question: 'Review the departmental controls.' }, 403);
@@ -99,6 +109,7 @@ test('incident lifecycle, role boundaries, concurrency, evidence and exports', {
     assert.equal(row.status, 'Closed'); assert(row.closedAt);
     await command(reviewer, 'investigate', { findings: 'Overwrite closed' }, 400);
     const list = await (await fetch(base + '/register?search=Test&status=Closed&limit=1', { headers: headers(reporter) })).json();
+    assert.equal((await dashboard(reporter)).closed, 1);
     assert.equal(list.total, 1); assert.equal(list.rows.length, 1);
     const hidden = await (await fetch(base + '/register', { headers: headers(outsider) })).json(); assert.equal(hidden.total, 0);
     const pdf = await fetch(url + '/report.pdf', { headers: headers(reporter) }); assert.equal(pdf.status, 200); assert.equal(pdf.headers.get('content-type'), 'application/pdf'); assert((await pdf.arrayBuffer()).byteLength > 1000);

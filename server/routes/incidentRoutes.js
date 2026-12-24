@@ -18,6 +18,7 @@ router.delete('/:id', protect, administration.remove);
 router.get('/routing', protect, routing.read);
 router.put('/routing', protect, routing.save);
 router.get('/register', protect, workflow.list);
+router.get('/dashboard', protect, workflow.dashboard);
 router.get('/export', protect, workflow.exportCsv);
 router.get('/summary.pdf', protect, workflow.summaryPdf);
 router.get('/:id/report.pdf', protect, workflow.pdf);
