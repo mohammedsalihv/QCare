@@ -41,6 +41,7 @@ app.use(cors());
 // Source observations and signed calculated previews can exceed the default 100 KB.
 app.use('/api/kpi/automatic/preview', express.json({ limit: '1mb' }));
 app.use('/api/kpi/submit-data', express.json({ limit: '2mb' }));
+app.use('/api/settings/module-visibility', express.json({ limit: '1mb' }));
 app.use(express.json());
 app.use(require('./middleware/moduleAudit'));
 app.use('/api/audit-events', require('./routes/moduleAuditRoutes'));

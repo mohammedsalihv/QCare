@@ -1,3 +1,4 @@
+import Permit from './Permit';
 import { useId, useRef, useState } from 'react';
 import { EllipsisVertical, Eye, Pencil, Trash2, CheckCheck, LockKeyhole } from 'lucide-react';
 
@@ -26,14 +27,14 @@ export default function DocumentActions({ document: doc, onView, onDetails, onEd
       <header><strong>{doc.name}</strong><span>{doc.ref} · Version {doc.version}</span></header>
       <div className="dl-menu-options">
         <button autoFocus onClick={() => choose(onView)}><Eye size={16} aria-hidden="true" /> View document</button>
-        {doc.permissions.edit && <button onClick={() => choose(onEdit)}><Pencil size={16} aria-hidden="true" />{doc.status === 'Active' && !doc.draft ? 'Create revision' : 'Edit document'}</button>}
+        {doc.permissions.edit && <Permit action="edit"><button onClick={() => choose(onEdit)}><Pencil size={16} aria-hidden="true" />{doc.status === 'Active' && !doc.draft ? 'Create revision' : 'Edit document'}</button></Permit>}
         {canRead && <button onClick={() => choose(onView)}><CheckCheck size={16} aria-hidden="true" /> Read & acknowledge</button>}
       </div>
-      {doc.permissions.manageAccess && <section className="dl-menu-controls" aria-label="Document controls"><button onClick={() => choose(onManage)}><LockKeyhole size={16} aria-hidden="true" /> Manage access</button><p className="dl-control-help">{doc.visibilityMessage}</p></section>}
+      {doc.permissions.manageAccess && <section className="dl-menu-controls" aria-label="Document controls"><Permit action="access"><button onClick={() => choose(onManage)}><LockKeyhole size={16} aria-hidden="true" /> Manage access</button></Permit><p className="dl-control-help">{doc.visibilityMessage}</p></section>}
       {doc.permissions.workspace && !doc.permissions.edit && <p className="dl-control-help">Content editing is locked during review.</p>}
       {doc.permissions.workspace && <div className="dl-menu-options"><button onClick={() => choose(onDetails)}>Workflow & reading report</button></div>}
-      {doc.permissions.archive && <div className="dl-menu-options"><button onClick={() => choose(onDetails)}>Archive document</button></div>}
-      {doc.permissions.delete && <div className="dl-menu-options dl-menu-danger"><button className="dl-delete" onClick={() => choose(onDelete)}><Trash2 size={16} aria-hidden="true" /> Delete draft</button></div>}
+      {doc.permissions.archive && <div className="dl-menu-options"><Permit action="archive"><button onClick={() => choose(onDetails)}>Archive document</button></Permit></div>}
+      {doc.permissions.delete && <div className="dl-menu-options dl-menu-danger"><Permit action="delete"><button className="dl-delete" onClick={() => choose(onDelete)}><Trash2 size={16} aria-hidden="true" /> Delete draft</button></Permit></div>}
     </div>
   </>;
 }

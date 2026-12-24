@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import { StatusBadge, RiskBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React from 'react';
@@ -70,12 +71,12 @@ const RiskRegisterTable = ({ risks, onView, onEdit }) => {
                       >
                          <Eye className="w-4.5 h-4.5" />
                       </button>
-                      <button 
+                      <Permit action="edit"><button
                         onClick={() => onEdit(risk._id)}
                         className="p-2 text-slate-800 font-semibold hover:text-emerald-600 hover:bg-emerald-50 rounded-xl transition-all"
                       >
                          <Edit3 className="w-4.5 h-4.5" />
-                      </button>
+                      </button></Permit>
                    </div>
                 </td>
               </tr>

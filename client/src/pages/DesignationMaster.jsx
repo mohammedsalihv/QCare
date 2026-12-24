@@ -1,3 +1,5 @@
+import { useActionAllowed } from '../hooks/useModuleVisibility';
+import Permit from '../components/Permit';
 import useServerList from '../hooks/useServerList';
 import ListToolbar from '../components/ListToolbar';
 import Table from '../components/Table.jsx';
@@ -23,6 +25,7 @@ import {
 } from 'lucide-react';
 
 const DesignationMaster = () => {
+  const canStatus = useActionAllowed('designation-master', 'status');
   const list = useServerList('/api/designations');
   const { items: designations, loading } = list;
   const currentPage = list.page;
@@ -122,7 +125,7 @@ const DesignationMaster = () => {
     e.preventDefault();
     try {
       if (isEditing) {
-        await axios.put(`/api/designations/${currentDesignation._id}`, formData, getAuthConfig());
+        await axios.put(`/api/designations/${currentDesignation._id}`, canStatus ? formData : { ...formData, status: undefined }, getAuthConfig());
         fetchDesignations();
         showNotification('Designation updated successfully', 'success');
       } else {
@@ -156,7 +159,7 @@ const DesignationMaster = () => {
             <h1 className="text-2xl font-semibold text-slate-800 tracking-tight">Designation Master</h1>
           </div>
 
-          <button
+          <Permit action="add"><button
             onClick={handleAddClick}
             className="flex items-center justify-between gap-4 px-6 py-4 bg-primary hover:bg-primary text-white rounded-md font-semibold transition-all shadow-lg active:scale-95 group text-sm"
           >
@@ -165,7 +168,7 @@ const DesignationMaster = () => {
                 <span>Establish Designation</span>
              </div>
              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-          </button>
+          </button></Permit>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
@@ -208,7 +211,7 @@ const DesignationMaster = () => {
                        </div>
                     </td>
                     <td className="px-6 py-4">
-                       <button
+                       <Permit action="status"><button
                          onClick={() => toggleStatus(desg._id)}
                          disabled={statusSaving !== null}
                          aria-label={"Change status for " + desg.title + ": currently " + desg.status}
@@ -229,22 +232,22 @@ const DesignationMaster = () => {
                               <span>Inactive</span>
                             </>
                           )}
-                       </button>
+                       </button></Permit>
                     </td>
                     <td className="px-6 py-4 text-right pr-8">
                        <div className="flex items-center justify-end gap-2.5">
-                          <button
+                          <Permit action="edit"><button
                             onClick={() => handleEditClick(desg)}
                             className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:border-slate-800 hover:text-slate-800 transition-all duration-300 active:scale-95 shadow-sm"
                           >
                              <FileEdit className="w-4 h-4" />
-                          </button>
-                          <button
+                          </button></Permit>
+                          <Permit action="delete"><button
                             onClick={() => handleDeleteClick(desg._id)}
                             className="w-9 h-9 rounded-md border border-slate-200 bg-white text-rose-500 flex items-center justify-center hover:bg-rose-50 hover:border-rose-200 transition-all duration-300 active:scale-95 shadow-sm"
                           >
                              <Trash2 className="w-4 h-4" />
-                          </button>
+                          </button></Permit>
                        </div>
                     </td>
                   </tr>
@@ -306,7 +309,7 @@ const DesignationMaster = () => {
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-[12px] font-semibold text-slate-500 normal-case tracking-normal ml-1">Status</label>
-                    <Select name="status" value={formData.status} onChange={handleInputChange} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[var(--color-primary)] transition-all text-[13px] font-semibold text-slate-800">
+                    <Select disabled={isEditing && !canStatus} name="status" value={formData.status} onChange={handleInputChange} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[var(--color-primary)] transition-all text-[13px] font-semibold text-slate-800">
                       <option value="Active">Active</option>
                       <option value="Inactive">Inactive</option>
                     </Select>
@@ -317,9 +320,9 @@ const DesignationMaster = () => {
                    <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 text-[12px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-800 rounded-xl transition-all border border-slate-200 normal-case tracking-normal active:scale-95">
                      Discard
                    </button>
-                   <button type="submit" className="flex-[2] py-3 bg-primary text-white text-[13px] font-semibold normal-case tracking-normal rounded-xl hover:bg-primary transition-all active:scale-[0.98]">
+                   <Permit action={isEditing ? 'edit' : 'add'}><button type="submit" className="flex-[2] py-3 bg-primary text-white text-[13px] font-semibold normal-case tracking-normal rounded-xl hover:bg-primary transition-all active:scale-[0.98]">
                      {isEditing ? 'Save Designation' : 'Publish Designation'}
-                   </button>
+                   </button></Permit>
                 </div>
               </form>
             </div>

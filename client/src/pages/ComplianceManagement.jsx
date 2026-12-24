@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
@@ -75,10 +76,10 @@ const ComplianceManagement = () => {
           </div>
           {isAdmin && (
             <div className="flex gap-3">
-              <button className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-4 py-2 rounded-xl text-[13px] font-semibold normal-case tracking-normal transition-all">
+              <Permit action="add"><button className="flex items-center gap-2 bg-primary hover:bg-primary text-white px-4 py-2 rounded-xl text-[13px] font-semibold normal-case tracking-normal transition-all">
                 <Plus className="w-4 h-4" />
                 Add License
-              </button>
+              </button></Permit>
             </div>
           )}
         </div>

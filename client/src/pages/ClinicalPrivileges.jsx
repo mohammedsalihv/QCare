@@ -1,3 +1,5 @@
+import { useActionAllowed } from '../hooks/useModuleVisibility';
+import Permit from '../components/Permit';
 import { StatusBadge } from '../components/Indicators';
 import { auditModuleFor } from '../utils/auditNavigation';
 import ModuleAuditLog from '../components/ModuleAuditLog';
@@ -18,7 +20,9 @@ const ClinicalPrivileges = () => {
   const [activeTab, setActiveTab] = useState(new URLSearchParams(window.location.search).get('tab') === 'audit' ? 'privilege-audit' : new URLSearchParams(window.location.search).get('tab') === 'apply' ? 'apply-renew' : new URLSearchParams(window.location.search).get('tab') === 'reviews' ? 'privilege-approval' : 'normal-dashboard');
 
   // Sidebar Menu Items
-  const auditAccess = auditModuleFor('/dashboard/clinical-privileges', JSON.parse(localStorage.getItem('userInfo') || '{}').role);
+  const canApply = useActionAllowed('clinical-privileges','add');
+  const canApprove = useActionAllowed('clinical-privileges','approve');
+  const auditAccess = useActionAllowed('audit-log','view') && auditModuleFor('/dashboard/clinical-privileges', JSON.parse(localStorage.getItem('userInfo') || '{}').role);
   const menuItems = [
     { id: 'normal-dashboard', label: 'Overview', icon: TrendingUp, group: 'Workspace' },
     { id: 'privilege-search', label: 'Privilege register', icon: Search },
@@ -151,12 +155,12 @@ const ClinicalPrivileges = () => {
               <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
                 <div className="flex justify-between items-center">
                   <h4 className="text-[13px] font-semibold text-slate-800 normal-case tracking-normal">Procedure Categories</h4>
-                  <button 
+                  <Permit action="add"><button
                     onClick={() => setShowAddCatModal(true)}
                     className="px-3 py-1.5 bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] text-[12px] font-semibold normal-case tracking-normal rounded-lg transition-all flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Procedure Category
-                  </button>
+                  </button></Permit>
                 </div>
                 <TableToolbar>
 
@@ -194,12 +198,12 @@ const ClinicalPrivileges = () => {
               <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
                 <div className="flex justify-between items-center">
                   <h4 className="text-[13px] font-semibold text-slate-800 normal-case tracking-normal">Procedures</h4>
-                  <button 
+                  <Permit action="add"><button
                     onClick={() => setShowAddProcModal(true)}
                     className="px-3 py-1.5 bg-[var(--color-primary)]/10 hover:bg-[var(--color-primary)]/20 text-[var(--color-primary)] text-[12px] font-semibold normal-case tracking-normal rounded-lg transition-all flex items-center gap-1.5"
                   >
                     <Plus className="w-3.5 h-3.5" /> Add Procedure
-                  </button>
+                  </button></Permit>
                 </div>
                 <TableToolbar>
 
@@ -278,7 +282,7 @@ const ClinicalPrivileges = () => {
                   />
                   <div className="flex justify-end gap-2">
                     <button onClick={() => setShowAddCatModal(false)} className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Cancel</button>
-                    <button onClick={handleAddCategory} className="px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Save</button>
+                    <Permit action="add"><button onClick={handleAddCategory} className="px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Save</button></Permit>
                   </div>
                 </div>
               </div>
@@ -322,7 +326,7 @@ const ClinicalPrivileges = () => {
                   </div>
                   <div className="flex justify-end gap-2 pt-2">
                     <button onClick={() => setShowAddProcModal(false)} className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Cancel</button>
-                    <button onClick={handleAddProcedure} className="px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Save</button>
+                    <Permit action="add"><button onClick={handleAddProcedure} className="px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Save</button></Permit>
                   </div>
                 </div>
               </div>
@@ -385,9 +389,9 @@ const ClinicalPrivileges = () => {
             </div>
 
             <div className="flex justify-end pt-4">
-              <button className="px-6 py-3.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all shadow-lg shadow-none">
+              <Permit action="edit"><button className="px-6 py-3.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all shadow-lg shadow-none">
                 Save Criteria Configuration
-              </button>
+              </button></Permit>
             </div>
           </div>
         );
@@ -490,16 +494,16 @@ const ClinicalPrivileges = () => {
                     <h4 className="text-[13px] font-semibold text-slate-800 normal-case tracking-normal">{lvl.role}</h4>
                     <p className="text-[12px] text-slate-500 font-semibold normal-case tracking-normal mt-1">{lvl.mandate}</p>
                   </div>
-                  <button className="text-slate-500 hover:text-slate-600 transition-colors p-1">
+                  <Permit action="edit"><button className="text-slate-500 hover:text-slate-600 transition-colors p-1">
                     <Edit3 className="w-4 h-4" />
-                  </button>
+                  </button></Permit>
                 </div>
               ))}
             </div>
             <div className="flex justify-end pt-4">
-              <button className="px-5 py-3.5 bg-primary hover:bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all flex items-center gap-2">
+              <Permit action="edit"><button className="px-5 py-3.5 bg-primary hover:bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all flex items-center gap-2">
                 <Plus className="w-4 h-4" /> Add Approval Stage
-              </button>
+              </button></Permit>
             </div>
           </div>
         );
@@ -528,7 +532,7 @@ const ClinicalPrivileges = () => {
                   </div>
                   <div className="flex justify-between items-center mt-6">
                     <span className="text-[12px] font-semibold text-slate-500">{doc.daysLeft} days remaining</span>
-                    <button onClick={() => showNotification('Notification email dispatched', 'success')} className="px-3 py-1.5 bg-slate-855 hover:bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-lg transition-all">Send Alert</button>
+                    <Permit action="edit"><button onClick={() => showNotification('Notification email dispatched', 'success')} className="px-3 py-1.5 bg-slate-855 hover:bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-lg transition-all">Send Alert</button></Permit>
                   </div>
                 </div>
               ))}
@@ -573,13 +577,13 @@ const ClinicalPrivileges = () => {
             <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
               <h4 className="text-[13px] font-semibold text-slate-800 normal-case tracking-normal">Quick actions</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <button onClick={() => setActiveTab('apply-renew')} className="p-4 bg-slate-50 border border-slate-200/50 hover:bg-slate-100/50 rounded-2xl transition-all text-left flex items-center justify-between">
+                <Permit action="add"><button onClick={() => setActiveTab('apply-renew')} className="p-4 bg-slate-50 border border-slate-200/50 hover:bg-slate-100/50 rounded-2xl transition-all text-left flex items-center justify-between">
                   <div>
                     <span className="text-[13px] font-semibold text-slate-800 normal-case tracking-normal block">Apply for New Privileges</span>
                     <span className="text-[12px] text-slate-500 font-semibold normal-case tracking-normal block mt-1">Submit logbooks and licenses</span>
                   </div>
                   <ChevronRight className="w-5 h-5 text-slate-500" />
-                </button>
+                </button></Permit>
                 <button onClick={() => setActiveTab('document-expiry-monitor')} className="p-4 bg-slate-50 border border-slate-200/50 hover:bg-slate-100/50 rounded-2xl transition-all text-left flex items-center justify-between">
                   <div>
                     <span className="text-[13px] font-semibold text-slate-800 normal-case tracking-normal block">Manage Credentials</span>
@@ -612,6 +616,8 @@ const ClinicalPrivileges = () => {
           <nav aria-label="Clinical privileges navigation" className="cp-navigation">
             {menuItems.map((item) => {
               if (item.id === 'privilege-audit' && !auditAccess) return null;
+              if (item.id === 'apply-renew' && !canApply) return null;
+              if (item.id === 'privilege-approval' && !canApprove) return null;
               const Icon = item.icon;
               const isActive = activeTab === item.id;
               return (

@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import { RequiredMark } from '../components/Indicators';
 import useServerList from '../hooks/useServerList';
 import ListToolbar from '../components/ListToolbar';
@@ -147,7 +148,7 @@ const DepartmentMaster = () => {
           </div>
           
           {isAdmin && (
-            <button 
+            <Permit action="add"><button
               onClick={handleAddClick}
               className="flex items-center justify-between gap-4 px-6 py-4 bg-primary hover:bg-primary text-white rounded-md font-semibold transition-all shadow-lg active:scale-95 group text-sm"
             >
@@ -156,7 +157,7 @@ const DepartmentMaster = () => {
                   <span>Add New Department</span>
                </div>
                <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </button>
+            </button></Permit>
           )}
         </div>
 
@@ -199,18 +200,18 @@ const DepartmentMaster = () => {
                        <div className="flex items-center justify-end gap-2.5">
                           {isAdmin ? (
                             <>
-                              <button 
+                              <Permit action="edit"><button
                                 onClick={() => handleEditClick(dept)}
                                 className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:border-slate-800 hover:text-slate-800 transition-all duration-300 active:scale-95 shadow-sm"
                               >
                                  <FileEdit className="w-4 h-4" />
-                              </button>
-                              <button 
+                              </button></Permit>
+                              <Permit action="delete"><button
                                 onClick={() => handleDeleteClick(dept._id)}
                                 className="w-9 h-9 rounded-md border border-slate-200 bg-white text-rose-500 flex items-center justify-center hover:bg-rose-50 hover:border-rose-200 transition-all duration-300 active:scale-95 shadow-sm"
                               >
                                  <Trash2 className="w-4 h-4" />
-                              </button>
+                              </button></Permit>
                             </>
                           ) : (
                             <span className="text-[12px] text-slate-450 font-semibold normal-case tracking-normal">View Only</span>
@@ -294,9 +295,9 @@ const DepartmentMaster = () => {
                    <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 text-[12px] font-semibold text-slate-800 hover:bg-slate-50 hover:text-slate-800 rounded-xl transition-all border border-slate-200 normal-case tracking-normal active:scale-95">
                      Discard
                    </button>
-                   <button type="submit" className="flex-[2] py-3 bg-primary text-white text-sm font-semibold rounded-md shadow-lg shadow-none hover:bg-primary transition-all active:scale-[0.98]">
+                   <Permit action={isEditing ? 'edit' : 'add'}><button type="submit" className="flex-[2] py-3 bg-primary text-white text-sm font-semibold rounded-md shadow-lg shadow-none hover:bg-primary transition-all active:scale-[0.98]">
                      {isEditing ? 'Update Structural Unit' : 'Establish Department'}
-                   </button>
+                   </button></Permit>
                 </div>
               </form>
             </div>

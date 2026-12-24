@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import Select from '../components/Select.jsx';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -193,13 +194,13 @@ const EquipmentManagement = () => {
            </div>
 
            {isManager && (
-             <button 
+             <Permit action="assets"><button
                onClick={() => setShowAddModal(true)}
                className="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-primary hover:bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-lg"
              >
                <Plus className="w-4 h-4" />
                Register Asset
-             </button>
+             </button></Permit>
            )}
         </div>
 
@@ -410,12 +411,12 @@ const EquipmentManagement = () => {
                   >
                     Cancel
                   </button>
-                  <button 
+                  <Permit action="assets"><button
                     type="submit"
                     className="px-8 py-3.5 bg-primary hover:bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-xl shadow-slate-200"
                   >
                     Save Asset
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             </div>
@@ -538,12 +539,12 @@ const EquipmentManagement = () => {
                   >
                     Cancel
                   </button>
-                  <button 
+                  <Permit action="maintenance"><button
                     type="submit"
                     className="px-8 py-3.5 bg-primary hover:bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-xl shadow-slate-200"
                   >
                     Save Maintenance Log
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             </div>

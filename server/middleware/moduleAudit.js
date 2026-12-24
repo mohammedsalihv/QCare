@@ -36,6 +36,7 @@ module.exports = async function moduleAudit(req, res, next) {
     const fields = Object.keys(body).filter(key => !secret.test(key)).slice(0, 100).map(key => clean(key, 80));
     const command = typeof body.command === 'string' && /^[a-zA-Z]{1,40}$/.test(body.command) ? body.command : '';
     let activity = command || entry.action;
+    if (req.permissionChanges) activity = 'Module permissions updated';
     if (module.key === 'privileges') {
       if (privilegeDocument) activity = 'Download supporting document';
       else if (req.method === 'POST' && path === '/api/cp/privileges') activity = 'Submit privilege application';
@@ -46,6 +47,7 @@ module.exports = async function moduleAudit(req, res, next) {
         performedBy: user?._id, actorName: clean(user?.employeeName), actorEmployeeId: clean(user?.employeeId, 80), actorRole: clean(user?.role, 80),
         recordId: responseId || path.match(/\b[a-f\d]{24}\b/i)?.[0] || '',
         activity, statusCode: res.statusCode, durationMs: Date.now() - started,
+        ...(req.permissionChanges && { permissionChanges: req.permissionChanges }),
         outcome: aborted ? 'Interrupted' : res.statusCode < 400 ? 'Success' : [401, 403].includes(res.statusCode) ? 'Denied' : 'Failed',
         details: { submittedFields: fields, uploadedFiles: [...(Array.isArray(req.files) ? req.files : Object.values(req.files || {}).flat()), ...(req.file ? [req.file] : [])].slice(0, 20).map(f => ({ size: f.size, mime: clean(f.mimetype, 100) })), note: 'Submitted field names describe the request, not proof that each field changed.' }
       } });

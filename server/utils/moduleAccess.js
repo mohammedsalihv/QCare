@@ -1,25 +1,22 @@
 const mongoose = require('mongoose');
 const { moduleFor, modules } = require('./requestAudit');
-const { ROLES, normalizeRole } = require('./roles');
-const capabilities = require('./moduleActions.json');
+const { normalizeRole } = require('./roles');
+const { effectiveRules, validRule } = require('./modulePolicy');
+const moduleTaskFor = require('./moduleTaskFor');
+const tasks = require('./moduleTasks.json');
 
 const Visibility = mongoose.model('ModuleVisibility', new mongoose.Schema({
   _id: String,
   hidden: [String],
   denied: [String],
+  exceptions: { type: mongoose.Schema.Types.Mixed, default: {} },
   revision: Number,
   updatedBy: mongoose.Schema.Types.ObjectId,
 }, { timestamps: true }));
 
 const pages = new Set([...modules.map(m => m.pages[0]).filter(Boolean), 'audit-log', 'mail-log', 'oppe']);
 function validRules(rules) {
-  return Array.isArray(rules) && rules.length <= 1500 && rules.every(rule => {
-    if (typeof rule !== 'string') return false;
-    const [role, page, action] = rule.split(':');
-    if (action !== undefined && action !== 'view' && !Object.hasOwn(capabilities[page] || {}, action)) return false;
-    return role !== 'SuperAdmin' && ROLES.includes(role) && pages.has(page) &&
-      page !== 'user-assignment' && rule === role + ':' + page + (action ? ':' + action : '');
-  });
+  return Array.isArray(rules) && rules.length <= 1500 && rules.every(validRule);
 }
 
 // Workflow commands share endpoints. Decisions must not inherit ordinary edit rights.
@@ -76,12 +73,18 @@ async function checkAccess(req, res, next) {
   const target = lookup ? apiPage(url, 'POST') : page;
   if (!target || !pages.has(target)) return next();
   try {
-    const saved = await Visibility.findById('workspace', 'denied').lean();
-    const blocked = slug => saved?.denied?.includes(role + ':' + slug);
+    const saved = await Visibility.findById('workspace', 'denied exceptions.' + req.user._id).lean();
+    const rules = new Set(effectiveRules(saved, req.user));
+    const blocked = slug => rules.has(role + ':' + slug);
     if (!lookup && blocked(page)) return res.status(403).json({ message: 'Module access is disabled for your role.' });
-    const denied = requiredActions(target, req).find(action => blocked(target + ':' + action));
+    const denied = requiredActions(target, req).find(action => {
+      const task = moduleTaskFor(target, req, action);
+      return blocked(target + ':' + action) ||
+        (tasks[target]?.[task]?.[0] === action && blocked(target + ':' + task));
+    });
     if (denied) return res.status(403).json({ message: 'Your role does not have ' + denied + ' permission for this module.' });
     req.moduleBlocked = slug => blocked(slug) || blocked(slug + ':view');
+    req.actionBlocked = blocked;
   } catch {
     return res.status(503).json({ message: 'Unable to verify module access.' });
   }

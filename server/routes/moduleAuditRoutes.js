@@ -25,6 +25,11 @@ router.get('/', async (req, res) => {
     const sortBy = ['timestamp', 'module', 'actorName', 'outcome'].includes(req.query.sortBy) ? req.query.sortBy : 'timestamp';
     const [rows, total] = await Promise.all([AuditLog.find(query).sort({ [sortBy]: req.query.direction === 'asc' ? 1 : -1, _id: -1 }).skip((page - 1) * limit).limit(limit).lean(), AuditLog.countDocuments(query)]);
     const enrichedRows = await require('../utils/privilegeAuditContext')(rows);
+    if (req.actionBlocked?.('audit-log:details')) {
+      for (const row of enrichedRows) {
+        for (const field of ['details','permissionChanges','userAgent','peerIpAddress','requestId','recordId','durationMs']) delete row[field];
+      }
+    }
     res.set('Cache-Control', 'no-store').json({ rows: enrichedRows, total, page, limit });
   } catch { res.status(500).json({ message: 'Could not load audit records.' }); }
 });

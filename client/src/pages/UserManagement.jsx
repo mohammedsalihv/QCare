@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
 import { roleOptions, roleLabel } from '../utils/roles';
@@ -336,7 +337,7 @@ const UserManagement = () => {
             <h1 className="text-2xl font-semibold text-slate-800 tracking-tight">User Management</h1>
           </div>
 
-          <button
+          <Permit action="add"><button
             onClick={handleAddClick}
             className="flex items-center justify-between gap-4 px-6 py-4 bg-primary hover:bg-primary text-white rounded-md font-semibold transition-all shadow-lg shadow-none active:scale-95 group text-sm"
           >
@@ -345,7 +346,7 @@ const UserManagement = () => {
               <span>Add New Professional</span>
             </div>
             <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-          </button>
+          </button></Permit>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
@@ -474,18 +475,18 @@ const UserManagement = () => {
                         <div className="relative inline-block">
                           {canChangeStatus ? (
                             <>
-                              <button
+                              <Permit action="status"><button
                                 onClick={() => setOpenStatusMenu(openStatusMenu === user._id ? null : user._id)}
                                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold tracking-wide border transition-all hover:shadow-sm ${sm.bg}  ${sm.color} border-current/10`}
                               >
                                 <span className={`w-1.5 h-1.5 rounded-full ${sm.dot}`}></span>
                                 {sm.label}
                                 <ChevronDown className="w-2.5 h-2.5 opacity-60" />
-                              </button>
+                              </button></Permit>
                               {openStatusMenu === user._id && (
                                 <div className="absolute left-0 top-full mt-1.5 z-50 bg-white rounded-xl shadow-2xl border border-slate-100 overflow-hidden min-w-[130px] animate-in fade-in zoom-in-95 duration-150">
                                   {statusOptions.map(opt => (
-                                    <button
+                                    <Permit key={opt.value} action="status"><button
                                       key={opt.value}
                                       onClick={() => handleSetStatus(user, opt.value)}
                                       className={`w-full flex items-center gap-2 px-3 py-2.5 text-[12px] font-semibold normal-case tracking-normal transition-colors hover:bg-slate-50 ${sm.value === opt.value ? `${opt.color}  ${opt.bg}` : 'text-slate-800 font-semibold'
@@ -494,7 +495,7 @@ const UserManagement = () => {
                                       <span className={`w-1.5 h-1.5 rounded-full ${opt.dot}`}></span>
                                       {opt.label}
                                       {sm.value === opt.value && <CheckCircle2 className="w-3 h-3 ml-auto" />}
-                                    </button>
+                                    </button></Permit>
                                   ))}
                                 </div>
                               )}
@@ -513,14 +514,14 @@ const UserManagement = () => {
                       </td>
                       <td className="px-6 py-4 text-right pr-8">
                         <div className="flex items-center justify-end gap-2">
-                          <button
+                          <Permit action="edit"><button
                             onClick={() => handleEditClick(user)}
                             title="Edit"
                             className="w-8 h-8 rounded-full border border-slate-200 bg-white text-slate-800 font-semibold flex items-center justify-center hover:bg-emerald-500 hover:border-emerald-500 hover:text-white transition-all duration-300 active:scale-95"
                           >
                             <FileEdit className="w-3.5 h-3.5" />
-                          </button>
-                          <button
+                          </button></Permit>
+                          <Permit action="delete"><button
                             onClick={() => !isOwnRow && handleDeleteClick(user)}
                             title={isOwnRow ? 'Cannot delete your own account' : 'Delete Permanently'}
                             disabled={isOwnRow}
@@ -530,7 +531,7 @@ const UserManagement = () => {
                               }`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </button></Permit>
                         </div>
                       </td>
                     </tr>
@@ -683,9 +684,9 @@ const UserManagement = () => {
                   <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 text-[12px] font-semibold text-slate-800 hover:bg-slate-50 hover:text-slate-800 rounded-xl transition-all border border-slate-200 normal-case tracking-normal active:scale-95">
                     Cancel
                   </button>
-                  <button type="submit" className="flex-[2] py-3 bg-primary text-white text-sm font-semibold rounded-md shadow-lg shadow-none hover:bg-primary transition-all active:scale-[0.98]">
+                  <Permit action={isEditing ? 'edit' : 'add'}><button type="submit" className="flex-[2] py-3 bg-primary text-white text-sm font-semibold rounded-md shadow-lg shadow-none hover:bg-primary transition-all active:scale-[0.98]">
                     {isEditing ? 'Confirm Changes' : 'Initialize User'}
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             </div>

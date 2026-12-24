@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -109,10 +110,10 @@ const PatientExperienceCenter = () => {
                 <Search className="w-4 h-4" />
                 Find Patient
               </button>
-              <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-95">
+              <Permit action="complaints"><button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-95">
                 <Plus className="w-4 h-4" />
                 Log Complaint
-              </button>
+              </button></Permit>
            </div>
         </div>
 

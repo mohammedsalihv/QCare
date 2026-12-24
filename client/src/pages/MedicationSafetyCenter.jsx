@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -96,10 +97,10 @@ const MedicationSafetyCenter = () => {
                 <ClipboardList className="w-4 h-4 text-rose-600" />
                 DOH Audit Log
               </button>
-              <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-95">
+              <Permit action="errors"><button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-95">
                 <Plus className="w-4 h-4" />
                 Report Incident
-              </button>
+              </button></Permit>
            </div>
         </div>
 

@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
@@ -30,7 +31,7 @@ export default function IncidentSettings() {
     {!state ? <p>{error ? 'Settings unavailable.' : 'Loading settings…'}</p> : <form onSubmit={save}><fieldset disabled={busy} className="iw-body">
       <section className="iw-card iw-padded"><h2>Quality investigator / triage owner</h2><p>Coordinates investigation, risk assessment and follow-up. Handles reports where the responsible department is unclear.</p><UserSelect required aria-label="Quality investigator / triage owner" value={state.rules.fallback || ''} onChange={e => setState({ ...state, rules: { ...state.rules, fallback: e.target.value } })}/></section>
       <details className="iw-card iw-padded"><summary>Optional department detection phrases</summary><p>Used only when the reporter selects automatic department detection. If multiple departments match, Quality reviews the assignment.</p>{state.departments.map(d => <label className="iw-action" key={d._id}>{d.name}<input aria-label={'Matching phrases for ' + d.name} value={(state.rules.departments.find(r => r.department === d._id)?.keywords || []).join(',')} onChange={e => changePhrases(d._id, e.target.value)} placeholder="Comma-separated phrases"/></label>)}</details>
-      <button className="iw-primary">{busy ? 'Saving…' : 'Save incident settings'}</button>
+      <Permit action="routing"><button className="iw-primary">{busy ? 'Saving…' : 'Save incident settings'}</button></Permit>
     </fieldset></form>}
   </div></IncidentWorkspace></DashboardLayout>;
 }

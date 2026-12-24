@@ -3,10 +3,14 @@ import { Save, Search } from 'lucide-react';
 import { VisibilityContext, accessKey } from '../hooks/useModuleVisibility';
 import { roleOptions } from '../utils/roles';
 import capabilities from '../../../server/utils/moduleActions.json';
+import tasks from '../../../server/utils/moduleTasks.json';
+import { EmployeePicker, EmployeePermissions } from './EmployeePermissions';
 import { workspaces, matchesToolSearch } from '../utils/workspaces';
 
 export default function ModuleManagement() {
-  const { hidden, denied, revision, failed, save } = useContext(VisibilityContext);
+  const { hidden, denied, exceptions, revision, failed, save } = useContext(VisibilityContext);
+  const [individual, setIndividual] = useState(false);
+  const [employee, choose] = useState(null);
   const [draft, setDraft] = useState(null);
   const [query, setQuery] = useState('');
   const [saving, setSaving] = useState(false);
@@ -15,6 +19,17 @@ export default function ModuleManagement() {
 
   const selected = draft?.hidden ?? hidden;
   const restrictions = draft?.denied ?? denied;
+  const overrides = draft?.exceptions ?? exceptions;
+  const updateEmployee = (key, value) => {
+    const next = { ...overrides };
+    const rules = { ...next[employee._id] };
+    if (value) rules[key] = value;
+    else delete rules[key];
+    if (Object.keys(rules).length) next[employee._id] = rules;
+    else delete next[employee._id];
+    setDraft({ hidden: selected, denied: restrictions, exceptions: next, revision: draft?.revision ?? revision });
+    setMessage('');
+  };
   const groups = workspaces.map(group => ({
     ...group, links: group.links.filter(([label, slug]) => !query.trim() || matchesToolSearch(query, label, slug, group.name)),
   })).filter(group => group.links.length);
@@ -22,16 +37,16 @@ export default function ModuleManagement() {
     const list = role ? restrictions : selected;
     const id = role ? role + ':' + accessKey(slug) + (action ? ':' + action : '') : slug;
     const next = list.includes(id) ? list.filter(item => item !== id) : [...list, id];
-    setDraft({ hidden: selected, denied: restrictions, revision: draft?.revision ?? revision,
+    setDraft({ hidden: selected, denied: restrictions, exceptions: overrides, revision: draft?.revision ?? revision,
       [role ? 'denied' : 'hidden']: next });
     setMessage('');
   };
   const submit = async () => {
     setSaving(true);
     try {
-      await save(draft.hidden, draft.revision, draft.denied);
+      await save(draft.hidden, draft.revision, draft.denied, draft.exceptions);
       setDraft(null);
-      setMessage('Visibility and role access saved.');
+      setMessage('Module permissions saved.');
     } catch (error) {
       setMessage(error.response?.status === 409 ? 'Another admin saved changes. Discard your edits and reload before trying again.' : 'Could not save module settings. Please try again.');
     } finally {
@@ -41,7 +56,14 @@ export default function ModuleManagement() {
   return <section className="space-y-4">
     <header className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
       <div><h2 className="text-lg font-semibold">Module Management</h2>
-        <p className="text-sm text-slate-600">Visibility controls menu placement. Expand Role access to manage individual actions. Turning off View hides the page. Block the whole role to stop all actions. Enabled actions still require the usual record, assignment and reviewer permissions.</p></div>
+        <p className="text-sm text-slate-600">Visibility controls menu placement. Expand Role access to manage individual actions. Turning off View hides the page. Detailed permissions follow their parent switches. Blocking a module disables its actions unless an employee has a module exception. Enabled actions still require the usual record, assignment and reviewer permissions.</p></div>
+      <div className="flex flex-wrap gap-2">
+        {['Role permissions','Employee permissions'].map((name, index) =>
+          <button key={name} aria-pressed={individual === Boolean(index)} className={'ldap-btn ' + (individual === Boolean(index) ? 'ldap-primary' : '')}
+            onClick={() => setIndividual(Boolean(index))}>{name}</button>)}
+      </div>
+      {individual && <><p className="text-sm">Inherit uses the employee’s role. Allow or Deny overrides that setting for this employee and role only. Parent permissions must also be enabled.</p>
+        <EmployeePicker employee={employee} choose={choose} exceptions={overrides}/></>}
       <div className="flex flex-wrap gap-3 items-center">
         <label className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 flex-1 min-w-40">
           <Search size={16} /><input type="search" aria-label="Search modules" placeholder="Search modules" className="w-full min-w-0 text-sm" value={query} onChange={event => setQuery(event.target.value)} />
@@ -51,7 +73,7 @@ export default function ModuleManagement() {
       </div>
       <div role="status" className="text-sm empty:hidden">{message || (draft && 'Unsaved changes')}</div>
     </header>
-    <div className="grid xl:grid-cols-2 items-start gap-4">
+    {(!individual || employee) && <div className="grid xl:grid-cols-2 items-start gap-4">
       {groups.map(group => <section key={group.name} className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
         <h3 className="bg-slate-50 px-5 py-3 text-sm font-semibold">{group.name}</h3>
         {group.links.map(([label, slug]) => {
@@ -63,14 +85,14 @@ export default function ModuleManagement() {
           <label className="flex items-center gap-3 text-sm">
             <span className="flex-1">{label}</span>
             <span className={visible ? 'text-xs text-teal-700' : 'text-xs text-slate-500'}>{slug === 'settings' ? 'Always visible' : visible ? 'Visible' : 'Hidden'}</span>
-            <input className="qc-module-switch" type="checkbox" role="switch" aria-label={label} checked={visible} disabled={saving || slug === 'settings'} onChange={() => toggle(slug)} />
+            {!individual && <input className="qc-module-switch" type="checkbox" role="switch" aria-label={label} checked={visible} disabled={saving || slug === 'settings'} onChange={() => toggle(slug)} />}
           </label>
           <details className="mt-1 text-xs">
-            <summary className="cursor-pointer text-teal-800 font-medium py-1">Role access · {roleOptions.filter(r => !blocked(r.value)).length} of {roleOptions.length} allowed</summary>
+            <summary className="cursor-pointer text-teal-800 font-medium py-1">{individual ? 'Employee access · ' + employee.employeeName : 'Role access · ' + roleOptions.filter(r => !blocked(r.value)).length + ' of ' + roleOptions.length + ' allowed'}</summary>
             <div className="rounded-xl bg-slate-50 p-3 mt-2">
               <p className="leading-relaxed text-slate-600">{notes[slug] || 'Allowed roles can open this module and use the actions already assigned to them.'}</p>
               {group.admin && <p className="mt-2 text-slate-600">Only admins and super admins see this menu entry. Access cannot grant admin privileges.</p>}
-              {roleOptions.map(({ value, label: name }) => {
+              {individual ? <EmployeePermissions employee={employee} label={label} page={accessKey(slug)} rules={overrides[employee._id] || {}} restrictions={restrictions} update={updateEmployee} saving={saving} eligible={eligible}/> : roleOptions.map(({ value, label: name }) => {
                 const fixed = value === 'SuperAdmin';
                 const allowed = !blocked(value);
                 const permission = action => !restrictions.includes(value + ':' + accessKey(slug) + ':' + action);
@@ -82,7 +104,7 @@ export default function ModuleManagement() {
                   <input className="qc-module-switch" type="checkbox" role="switch" aria-label={label + ' access for ' + name} checked={allowed} disabled={saving || fixed || !eligible(value)} onChange={() => toggle(slug, value)} />
                 </label>
                 <div className="qc-role-actions" role="group" aria-label={label + ' permissions for ' + name}>
-                  {['View','Add','Edit','Delete','Approve','Download'].map(title => {
+                  {['View','Add','Edit','Delete','Approve','Download'].filter(title => title === 'View' || capabilities[accessKey(slug)]?.[title.toLowerCase()]).map(title => {
                     const action = title.toLowerCase();
                     const rule = action === 'view' || capabilities[accessKey(slug)]?.[action];
                     const supported = rule === true || (Array.isArray(rule) && (fixed || rule.includes(value)));
@@ -96,6 +118,18 @@ export default function ModuleManagement() {
                     </label>;
                   })}
                 </div>
+                {allowed && tasks[accessKey(slug)] && <details className="mt-2">
+                  <summary className="cursor-pointer text-teal-800 py-1">Detailed permissions · {name}</summary>
+                  {Object.entries(tasks[accessKey(slug)]).map(([id, [parent, title]]) => {
+                    const rule = capabilities[accessKey(slug)]?.[parent];
+                    if (!fixed && Array.isArray(rule) && !rule.includes(value)) return null;
+                    return <label key={id} className="flex items-center gap-3 py-2 border-b border-slate-200">
+                      <span className="flex-1">{title}<small className="block text-slate-500">{parent}</small></span>
+                      <input className="qc-module-switch" type="checkbox" role="switch" aria-label={label + ' ' + title + ' for ' + name}
+                        checked={permission(parent) && permission(id)} disabled={saving || fixed || !permission(parent)} onChange={() => toggle(slug, value, id)}/>
+                    </label>;
+                  })}
+                </details>}
                 </div>;
               })}
             </div>
@@ -104,7 +138,7 @@ export default function ModuleManagement() {
         })}
       </section>)}
       {!groups.length && <p>No matching modules.</p>}
-    </div>
+    </div>}
   </section>;
 }
 

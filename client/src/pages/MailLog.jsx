@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
 import Table from '../components/Table.jsx';
@@ -190,12 +191,12 @@ const MailLog = () => {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right pr-6">
-                        <button 
+                        <Permit action="details"><button
                           onClick={() => { setSelectedLog(log); setShowDetailModal(true); }}
                           className="w-8 h-8 rounded-md border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-all active:scale-95 shadow-sm"
                         >
                           <Eye className="w-3.5 h-3.5" />
-                        </button>
+                        </button></Permit>
                       </td>
                     </tr>
                   );

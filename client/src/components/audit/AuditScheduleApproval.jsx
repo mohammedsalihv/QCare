@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import AuditRequester from './AuditRequester';
 import AuditHistory from './AuditHistory';
 import { useEffect, useRef, useState } from 'react';
@@ -26,6 +27,6 @@ export default function AuditScheduleApproval({ audit, canApprove, onApprove, on
       <section className="ca-approval-section"><h3>Request & decision history</h3><AuditHistory history={audit.history} /></section>
       {canApprove && audit.status === 'pending-approval' && <label>Decision comment (required for rejection)<textarea className="ca-input" maxLength={2000} value={comment} onChange={event => setComment(event.target.value)} disabled={busy} placeholder="Add a note about the agreed audit arrangements…" /></label>}
     </div>
-    <footer className="ca-form-footer"><span className="ca-small">Approval publishes all proposed visits.</span><div className="ca-button-row"><button className="ca-button ca-secondary" disabled={busy} onClick={onClose}>Close</button>{canApprove && audit.status === 'pending-approval' && <button className="ca-button ca-secondary" disabled={busy} onClick={() => approve('reject')}>Reject schedule</button>}{canApprove && audit.status === 'pending-approval' && <button className="ca-button ca-primary" disabled={busy} onClick={() => approve('approve')}><ShieldCheck size={17} />{busy ? 'Approving…' : 'Approve schedule'}</button>}</div></footer>
+    <footer className="ca-form-footer"><span className="ca-small">Approval publishes all proposed visits.</span><div className="ca-button-row"><button className="ca-button ca-secondary" disabled={busy} onClick={onClose}>Close</button>{canApprove && audit.status === 'pending-approval' && <Permit action="scheduleReview"><button className="ca-button ca-secondary" disabled={busy} onClick={() => approve('reject')}>Reject schedule</button></Permit>}{canApprove && audit.status === 'pending-approval' && <Permit action="scheduleReview"><button className="ca-button ca-primary" disabled={busy} onClick={() => approve('approve')}><ShieldCheck size={17} />{busy ? 'Approving…' : 'Approve schedule'}</button></Permit>}</div></footer>
   </dialog>;
 }

@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import { RequiredMark } from '../Indicators';
 import UserSelect from '../UserSelect';
 import Select from '../Select.jsx';
@@ -163,13 +164,13 @@ const RiskForm = ({ isOpen, onClose, onSave, initialData = null }) => {
              >
                Cancel
              </button>
-             <button 
+             <Permit action={initialData ? 'edit' : 'add'}><button
                type="submit"
                className="flex-[2] py-4 px-6 bg-primary text-white font-semibold normal-case text-[12px] tracking-normal rounded-2xl shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-[0.98] flex items-center justify-center gap-2"
              >
                <Save className="w-4 h-4" />
                Log & Register Risk
-             </button>
+             </button></Permit>
           </div>
         </form>
       </div>

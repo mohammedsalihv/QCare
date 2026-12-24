@@ -2,6 +2,67 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 const router = require('../routes/moduleVisibility');
+const { effectiveRules, validExceptions, policyChanges } = require('../utils/modulePolicy');
+const tasks = require('../utils/moduleTasks.json');
+const taskFor = require('../utils/moduleTaskFor');
+
+test('employee exceptions are scoped to identity and role and cannot override super admins', () => {
+  const id = '0123456789abcdef01234567';
+  const role = 'QualityManager';
+  const policy = { denied: ['QualityManager:incidents:close','admin:users'], exceptions: {
+    [id]: { 'QualityManager:incidents:close': 'allow', 'QualityManager:incidents:delete': 'deny' }
+  } };
+  assert.ok(validExceptions(policy.exceptions));
+  assert.deepEqual(effectiveRules(policy, { _id:id, role }), ['QualityManager:incidents:delete']);
+  assert.deepEqual(effectiveRules(policy, { _id:'other', role }), ['QualityManager:incidents:close']);
+  assert.deepEqual(effectiveRules(policy, { _id:id, role:'admin' }), ['admin:users']);
+  assert.deepEqual(effectiveRules(policy, { _id:id, role:'SuperAdmin' }), []);
+  assert.equal(validExceptions({[id]:{'SuperAdmin:incidents':'deny'}}), false);
+  assert.equal(validExceptions({[id]:{'admin:incidents:fake':'allow'}}), false);
+  assert.equal(validExceptions({[id]:{'admin:incidents':'permanent'}}), false);
+  assert.equal(policyChanges({},policy).length,4);
+  assert.equal(policyChanges(policy,{...policy,exceptions:{}}).length,2);
+});
+
+test('employee exceptions and parent action restrictions are enforced at the API', async t => {
+  const id = '0123456789abcdef01234567';
+  const policy = { denied:['QualityManager:incidents:close'], exceptions:{[id]:{'QualityManager:incidents:close':'allow'}} };
+  t.mock.method(Visibility, 'findById', () => ({ lean: async () => policy }));
+  const response = async (_id, command) => {
+    let code;
+    await checkAccess({ user:{ _id,role:'QualityManager' }, method:'POST', originalUrl:'/api/incidents/1/workflow',body:{command} },
+      { status(value){code=value;return this;},json(){} }, () => {code=200;});
+    return code;
+  };
+  assert.equal(await response(id,'close'),200);
+  assert.equal(await response('other','close'),403);
+  assert.equal(await response('other','approvePlan'),200);
+  policy.denied.push('QualityManager:incidents:approve');
+  assert.equal(await response(id,'close'),403);
+});
+
+test('module-specific operations use distinct controls', () => {
+  for (const [page, entries] of Object.entries(tasks)) {
+    for (const [key, [parent]] of Object.entries(entries)) {
+      assert.ok(validRules(['admin:'+page+':'+key, 'admin:'+page+':'+parent]), page + '/' + key);
+    }
+  }
+  for (const [path, method, action, body, expected] of [
+    ['incidents/1/workflow','POST','edit',{command:'requestOpinion'},'requestOpinion'],
+    ['incidents/1/report.pdf','GET','download',{},'pdf'],
+    ['audit/1/schedule-approval','PUT','approve',{},'scheduleReview'],
+    ['documents/1/actions','POST','approve',{command:'publish'},'publish'],
+    ['kpi/submit-data','POST','add',{},'entry'],
+    ['cp/privileges/1/approve','PUT','approve',{decision:'reject'},'rejectRequest'],
+    ['clinical-staff-licenses/1/renew','POST','edit',{},'renew'],
+    ['users/1/toggle-status','PATCH','edit',{},'status'],
+    ['fms/maintenance','POST','add',{},'maintenance'],
+    ['qms/capa/1','PUT','edit',{status:'Closed'},'verify'],
+  ]) {
+    const originalUrl = '/api/' + path;
+    assert.equal(taskFor(apiPage(originalUrl,method),{originalUrl, method,body},action),expected);
+  }
+});
 
 test('menu defaults, reactivation and role restrictions', async () => {
   const { availableWorkspaces } = await import('../../client/src/utils/workspaces.js');
@@ -26,6 +87,7 @@ test('only super admins save visibility, Settings stays available, stale writes 
   await put(req, res, assert.fail);
   assert.equal(res.code, 400);
   let record;
+  t.mock.method(mongoose.model('ModuleVisibility'), 'findById', () => ({ lean: async () => record }));
   t.mock.method(mongoose.model('ModuleVisibility'), 'findOneAndUpdate', (filter, update) => {
     if (filter.revision !== (record?.revision ?? 0)) return null;
     record = { hidden: update.$set.hidden, denied: update.$set.denied ?? record?.denied, revision: filter.revision + update.$inc.revision };

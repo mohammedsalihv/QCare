@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
 import Table from '../components/Table.jsx';
@@ -25,6 +26,7 @@ import {
 import { useActionAllowed } from '../hooks/useModuleVisibility';
 const ContactInformationMaster = () => {
   const canAdd = useActionAllowed('contact-master', 'add');
+  const canStatus = useActionAllowed('contact-master','status');
   const canEdit = useActionAllowed('contact-master', 'edit');
   const canDelete = useActionAllowed('contact-master', 'delete');
   const [contacts, setContacts] = useState([
@@ -138,7 +140,7 @@ const ContactInformationMaster = () => {
             <h1 className="text-2xl font-semibold text-slate-800 tracking-tight">Contact Information Master</h1>
           </div>
 
-          <button 
+          <Permit action="add"><button
             disabled={!canAdd} onClick={handleAddClick}
             className="flex items-center justify-between gap-4 px-6 py-4 bg-primary hover:bg-primary text-white rounded-md font-semibold transition-all shadow-lg active:scale-95 group text-sm"
           >
@@ -147,7 +149,7 @@ const ContactInformationMaster = () => {
                 <span>Add Contact Directory</span>
              </div>
              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-          </button>
+          </button></Permit>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
@@ -210,7 +212,7 @@ const ContactInformationMaster = () => {
                       <span className="text-[13px] font-medium text-slate-600">{contact.designation}</span>
                     </td>
                     <td className="px-6 py-4">
-                       <button 
+                       <Permit action="status"><button
                          onClick={() => toggleStatus(contact.id)}
                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[12px] font-semibold normal-case tracking-normal transition-colors ${
                            contact.status === 'Active' 
@@ -229,22 +231,22 @@ const ContactInformationMaster = () => {
                               <span>Inactive</span>
                             </>
                           )}
-                       </button>
+                       </button></Permit>
                     </td>
                     <td className="px-6 py-4 text-right pr-8">
                        <div className="flex items-center justify-end gap-2.5">
-                          <button 
+                          <Permit action="edit"><button
                             disabled={!canEdit} onClick={() => canEdit && handleEditClick(contact)}
                             className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:border-slate-800 hover:text-slate-800 transition-all duration-300 active:scale-95 shadow-sm"
                           >
                              <FileEdit className="w-4 h-4" />
-                          </button>
-                          <button 
+                          </button></Permit>
+                          <Permit action="delete"><button
                             disabled={!canDelete} onClick={() => canDelete && handleDeleteClick(contact.id)}
                             className="w-9 h-9 rounded-md border border-slate-200 bg-white text-rose-500 flex items-center justify-center hover:bg-rose-50 hover:border-rose-200 transition-all duration-300 active:scale-95 shadow-sm"
                           >
                              <Trash2 className="w-4 h-4" />
-                          </button>
+                          </button></Permit>
                        </div>
                     </td>
                   </tr>
@@ -318,7 +320,7 @@ const ContactInformationMaster = () => {
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-[12px] font-semibold text-slate-500 normal-case tracking-normal ml-1">Status</label>
-                    <Select name="status" value={formData.status} onChange={handleInputChange} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[var(--color-primary)] transition-all text-[13px] font-semibold text-slate-800">
+                    <Select disabled={isEditing && !canStatus} name="status" value={formData.status} onChange={handleInputChange} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[var(--color-primary)] transition-all text-[13px] font-semibold text-slate-800">
                       <option value="Active">Active</option>
                       <option value="Inactive">Inactive</option>
                     </Select>
@@ -329,9 +331,9 @@ const ContactInformationMaster = () => {
                    <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 text-[12px] font-semibold text-slate-500 hover:bg-slate-50 hover:text-slate-800 rounded-xl transition-all border border-slate-200 normal-case tracking-normal active:scale-95">
                      Discard
                    </button>
-                   <button type="submit" className="flex-[2] py-3 bg-primary text-white text-[13px] font-semibold normal-case tracking-normal rounded-xl hover:bg-primary transition-all active:scale-[0.98]">
+                   <Permit action={isEditing ? 'edit' : 'add'}><button type="submit" className="flex-[2] py-3 bg-primary text-white text-[13px] font-semibold normal-case tracking-normal rounded-xl hover:bg-primary transition-all active:scale-[0.98]">
                      {isEditing ? 'Save Contact Profile' : 'Publish Contact'}
-                   </button>
+                   </button></Permit>
                 </div>
               </form>
             </div>

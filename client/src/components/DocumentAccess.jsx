@@ -1,3 +1,4 @@
+import Permit from './Permit';
 import FeedbackToast from './feedback/FeedbackToast';
 import { useEffect, useRef, useState } from 'react';
 import { LockKeyhole, X, Check } from 'lucide-react';
@@ -23,6 +24,6 @@ export default function DocumentAccess({ document: doc, onClose, onSaved }) {
       <section className="dl-form-section"><h3>2. Who can view</h3><div className="dl-audience-options" role="group" aria-label="Who can view">{['All staff','Department','Owner and reviewers'].map(value => <button type="button" key={value} aria-pressed={settings.audience === value} disabled={settings.classification !== 'Restricted' && value !== settings.audience} onClick={() => setSettings(v => ({ ...v, audience:value }))}>{value}{settings.audience === value && <Check size={15} />}</button>)}</div><p className="dl-field-help">{settings.classification === 'Public' ? 'Public is visible to all signed-in staff. Choose Restricted to select a smaller audience.' : ['Confidential','Secret'].includes(settings.classification) ? 'This classification limits access to the owner and reviewers. Choose Restricted above to enable Department or All staff.' : 'Select the audience. The owner and Super Admin always retain management access.'}</p></section>
       <section className="dl-form-section"><label className="dl-download-choice"><span><strong>Allow downloads</strong><small>Staff can save a copy of this document.</small></span><input type="checkbox" role="switch" checked={settings.allowDownload} onChange={e => setSettings(v => ({ ...v, allowDownload:e.target.checked }))} /></label></section>
       <p className="dl-notice">{doc.status === 'Draft' ? 'Draft: staff access begins after approval and publication.' : doc.visibilityMessage} {doc.status === 'Active' && 'Saved access changes apply immediately.'}</p>
-    </fieldset><footer className="dl-modal-foot"><button type="button" disabled={busy} onClick={onClose}>Cancel</button><button className="dl-primary" disabled={busy} type="submit">{busy ? 'Saving…' : 'Save access'}</button></footer></form>
+    </fieldset><footer className="dl-modal-foot"><button type="button" disabled={busy} onClick={onClose}>Cancel</button><Permit action="access"><button className="dl-primary" disabled={busy} type="submit">{busy ? 'Saving…' : 'Save access'}</button></Permit></footer></form>
   </dialog>;
 }

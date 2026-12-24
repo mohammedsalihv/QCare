@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import Table from '../Table.jsx';
 import React from 'react';
 import { FileText, CheckCircle2, Clock, Users } from 'lucide-react';
@@ -63,12 +64,12 @@ const CircularList = ({ circulars, onAcknowledge, currentUserId }) => {
                         <span className="text-[12px] font-semibold normal-case">Acknowledged</span>
                       </div>
                     ) : (
-                      <button
+                      <Permit action="acknowledge"><button
                         onClick={() => onAcknowledge(circ._id)}
                         className="px-4 py-1.5 bg-primary hover:bg-primary text-white text-[12px] font-semibold rounded-lg normal-case tracking-normal shadow-lg shadow-[#040404]/20 transition-all active:scale-95"
                       >
                         Acknowledge
-                      </button>
+                      </button></Permit>
                     )}
                   </td>
                 </tr>

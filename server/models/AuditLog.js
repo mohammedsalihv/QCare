@@ -33,6 +33,7 @@ const auditLogSchema = new mongoose.Schema({
   activity: {
     type: String
   },
+  permissionChanges: { type: [mongoose.Schema.Types.Mixed], default: undefined },
   details: {
     type: mongoose.Schema.Types.Mixed
   },

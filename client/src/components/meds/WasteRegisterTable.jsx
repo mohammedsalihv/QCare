@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import Table from '../Table.jsx';
 import React from 'react';
 import { FileText, Download, CheckCircle2, AlertTriangle, Truck } from 'lucide-react';
@@ -53,12 +54,12 @@ const WasteRegisterTable = ({ wasteLogs, onDownloadManifest }) => {
                  )}
               </td>
               <td className="p-6">
-                 <button 
+                 <Permit action="download"><button
                    onClick={() => onDownloadManifest(log._id)}
                    className="flex items-center gap-2 px-4 py-2 bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl hover:bg-primary transition-all shadow-lg shadow-slate-200"
                  >
                    <Download className="w-3 h-3" /> Manifest
-                 </button>
+                 </button></Permit>
               </td>
             </tr>
           ))}

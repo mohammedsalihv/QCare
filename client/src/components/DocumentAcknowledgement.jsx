@@ -1,3 +1,4 @@
+import Permit from './Permit';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { getAuthConfig } from '../utils/authConfig';
@@ -24,5 +25,5 @@ export default function DocumentAcknowledgement({ document: doc, ready, onAcknow
     finally { setBusy(false); }
   };
   const effective = new Date(doc.revisedDate) <= new Date() && (!doc.expiryDate || new Date(doc.expiryDate) > new Date());
-  return <footer className="dl-acknowledgement"><span>Version {doc.version}</span><button className="dl-primary" disabled={!reading || !ready || !effective || busy || !!reading?.acknowledgedAt} onClick={acknowledge}>{reading?.acknowledgedAt ? 'Acknowledged' : busy ? 'Recording…' : 'I have read and understood this document'}</button></footer>;
+  return <footer className="dl-acknowledgement"><span>Version {doc.version}</span><Permit action="edit"><button className="dl-primary" disabled={!reading || !ready || !effective || busy || !!reading?.acknowledgedAt} onClick={acknowledge}>{reading?.acknowledgedAt ? 'Acknowledged' : busy ? 'Recording…' : 'I have read and understood this document'}</button></Permit></footer>;
 }

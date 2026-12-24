@@ -1,3 +1,4 @@
+import Permit from './Permit';
 import { RequiredMark } from './Indicators';
 import PrivilegeWorkflow from './PrivilegeWorkflow';
 import ApprovalSignatures, { ApprovalSignaturePreview } from './ApprovalSignatures';
@@ -95,9 +96,9 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
               setFiles(next); setError('');
             }} /></label>
             <ul>{files.map((file, index) => <li key={index}>{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB <button type="button" aria-label={`Remove ${file.name}`} onClick={() => setFiles(files.filter((_, i) => i !== index))}>Remove</button></li>)}</ul>
-          </section><footer><span>* Required fields</span><button className="pa-primary" type="submit">Review application</button></footer>
+          </section><footer><span>* Required fields</span><Permit action="add"><button className="pa-primary" type="submit">Review application</button></Permit></footer>
         </fieldset>
-        {step === 2 && <section><h3>Review your application</h3><p><strong>Clinician:</strong> {clinicianName}</p><p><strong>{form.applicationType} · {form.privilegeType} · {form.specialty}</strong></p><p>{form.reason}</p><ul>{procedures.map((p, i) => <li key={i}>{p.name} — {levels[p.level]}</li>)}</ul><p>Requested period: {form.requestedStartDate} to {form.expiryDate}</p><p>Approver: {approvers.find(p => p._id === form.assignedApprover)?.employeeName}</p><p>Documents: {files.map(f => f.name).join(', ') || 'No documents attached'}</p><p>Submission requests approval; it does not grant clinical privileges.</p><footer><button type="button" disabled={busy} onClick={() => setStep(1)}>Back to edit</button><button className="pa-primary" type="button" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : 'Submit application'}</button></footer></section>}
+        {step === 2 && <section><h3>Review your application</h3><p><strong>Clinician:</strong> {clinicianName}</p><p><strong>{form.applicationType} · {form.privilegeType} · {form.specialty}</strong></p><p>{form.reason}</p><ul>{procedures.map((p, i) => <li key={i}>{p.name} — {levels[p.level]}</li>)}</ul><p>Requested period: {form.requestedStartDate} to {form.expiryDate}</p><p>Approver: {approvers.find(p => p._id === form.assignedApprover)?.employeeName}</p><p>Documents: {files.map(f => f.name).join(', ') || 'No documents attached'}</p><p>Submission requests approval; it does not grant clinical privileges.</p><footer><button type="button" disabled={busy} onClick={() => setStep(1)}>Back to edit</button><Permit action="add"><button className="pa-primary" type="button" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : 'Submit application'}</button></Permit></footer></section>}
       </form>
     </>}
     {reviewQueue && <section><h3>Saved applications</h3>{loading ? <p>Loading applications…</p> : !rows.length && <p>No applications found.</p>}
@@ -107,7 +108,7 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
         <p><strong>Supporting documents:</strong> {!row.supportingDocuments?.length && 'None attached'}</p>{row.supportingDocuments?.map(d => <button type="button" key={d._id} onClick={() => download(row, d)}>{d.name}</button>)}
         <ApprovalSignatures entries={row.approvalSignatures} />
         {row.reviewNotes && <p><strong>Reviewer notes:</strong> {row.reviewNotes}</p>}
-        {reviewQueue && reviewer && row.status === 'pending-approval' && row.staffId?._id !== user._id && (row.requestedBy?._id || row.requestedBy) !== user._id && (!row.assignedApprover || row.assignedApprover?._id === user._id) && <div><ApprovalSignaturePreview /><label>Review notes (required to reject)<textarea value={notes[row._id] || ''} onChange={e => setNotes({ ...notes, [row._id]: e.target.value })} /></label><footer><button type="button" disabled={busy} onClick={() => decide(row, 'reject')}>Reject application</button><button type="button" className="pa-primary" disabled={busy} onClick={() => decide(row, 'approve')}>Approve requested scope</button></footer></div>}
+        {reviewQueue && reviewer && row.status === 'pending-approval' && row.staffId?._id !== user._id && (row.requestedBy?._id || row.requestedBy) !== user._id && (!row.assignedApprover || row.assignedApprover?._id === user._id) && <div><ApprovalSignaturePreview /><label>Review notes (required to reject)<textarea value={notes[row._id] || ''} onChange={e => setNotes({ ...notes, [row._id]: e.target.value })} /></label><footer><Permit action="rejectRequest"><button type="button" disabled={busy} onClick={() => decide(row, 'reject')}>Reject application</button></Permit><Permit action="approveRequest"><button type="button" className="pa-primary" disabled={busy} onClick={() => decide(row, 'approve')}>Approve requested scope</button></Permit></footer></div>}
       </details></article>)}
     </section>}
   </div>;

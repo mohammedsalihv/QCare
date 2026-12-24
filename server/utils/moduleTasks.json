@@ -1,0 +1,35 @@
+{
+  "incidents": {
+    "assign":["edit","Assign or reroute"],"investigate":["edit","Investigate and record risk"],"requestOpinion":["edit","Request opinions"],"respondOpinion":["edit","Submit opinions"],"plan":["edit","Plan corrective actions"],"completeAction":["edit","Complete actions"],"comment":["edit","Add comments"],"evidence":["edit","Upload evidence"],"requestClosure":["edit","Request closure"],"reopen":["edit","Reopen incident"],"routing":["edit","Manage incident settings"],"accept":["approve","Accept report"],"reject":["approve","Reject or mark duplicate"],"approvePlan":["approve","Approve action plan"],"close":["approve","Approve or return closure"],"pdf":["download","Individual PDF"],"summary":["download","Summary PDF"],"export":["download","Register CSV"],"attachments":["download","Attachments"],"history":["view","Incident audit log"]
+  },
+  "audit": {
+    "schedule":["add","Schedule audits"],"templates":["add","Create templates"],"assign":["add","Assign corrective actions"],"evidence":["add","Upload evidence"],"scheduleEdit":["edit","Edit schedules"],"templateEdit":["edit","Edit templates"],"assessment":["edit","Conduct assessments"],"followup":["edit","Update corrective actions"],"scheduleDelete":["delete","Delete audits"],"templateDelete":["delete","Delete templates"],"scheduleReview":["approve","Review schedules"],"review":["approve","Review completed audits"],"pdf":["download","Audit report"],"files":["download","Evidence files"]
+  },
+  "documents": {
+    "access":["edit","Manage audience"],"reading":["edit","Assign reading"],"delegate":["edit","Delegate review"],"submit":["edit","Submit revision"],"archive":["edit","Archive"],"publish":["approve","Publish revision"],"review":["approve","Approve or return revision"],"file":["download","Document file"],"report":["download","Reading report"]
+  },
+  "kpi": {
+    "definition":["add","Create indicator"],"entry":["add","Submit indicator data"],"alerts":["add","Create alerts"],"actions":["add","Assign improvement actions"],"rules":["edit","Configure data rules"],"submit":["edit","Submit to DOH"],"validate":["approve","Validate or reject data"],"publish":["approve","Approve report"],"excel":["download","Excel report"],"template":["download","Import template"]
+  },
+  "physician-demography":{"renew":["edit","Renew licence"],"certificate":["edit","Attach certificate"]},
+  "users":{"status":["edit","Change account status"]},
+  "settings":{"sync":["edit","Run LDAP sync"],"configure":["edit","Configure authentication"]},
+  "equipment":{"assets":["add","Register assets"],"maintenance":["add","Log maintenance"]},
+  "experience":{"complaints":["add","Log complaints"],"surveys":["add","Generate surveys"],"acknowledge":["edit","Acknowledge"],"resolve":["edit","Resolve"],"escalate":["edit","Escalate"]},
+  "training":{"framework":["add","Define training framework"],"records":["add","Log training"]},
+  "meds":{"errors":["add","Report medication errors"],"highAlert":["add","Register high-alert medication"],"waste":["add","Record waste"],"audits":["add","Submit medication audit"]},
+  "ipc":{"surveillance":["add","Log surveillance"],"hygiene":["add","Submit hand hygiene audit"],"outbreak":["add","Report outbreaks"],"checklist":["add","Submit checklist"]},
+  "risks":{"review":["approve","Review risk"],"close":["approve","Close risk"]},
+  "clinical-privileges":{"approveRequest":["approve","Approve application"],"rejectRequest":["approve","Reject application"]},
+  "change-management":{"accept":["approve","Approve request"],"reject":["approve","Reject request"]},
+  "supplier":{"accept":["approve","Approve supplier"],"blacklist":["approve","Blacklist supplier"]},
+  "capa":{"submit":["edit","Request verification"],"verify":["edit","Verify and close"]},
+  "deviations":{"investigate":["edit","Investigate"],"link":["edit","Link corrective action"],"close":["edit","Close deviation"]},
+  "compliance":{"acknowledge":["edit","Acknowledge circular"]},
+  "password-management":{"reset":["edit","Reset password"],"policy":["edit","Edit password policy"]},
+  "contact-master":{"status":["edit","Change contact status"]},
+  "speciality-master":{"status":["edit","Change specialty status"]},
+  "designation-master":{"status":["edit","Change designation status"]},
+  "audit-log":{"details":["view","Read request details"]},
+  "mail-log":{"details":["view","Read message details"]}
+}
