@@ -194,3 +194,15 @@
   .qd-banner .qd-banner-incidents { grid-template-columns: 1fr; }
   .qd-incident-grid > div { padding: 10px; }
 }
+
+.qd-banner .qd-metric-link { color: inherit; text-decoration: underline; text-decoration-color: #ffffff75; text-underline-offset: .2em; border-radius: 5px; }
+.qd-banner .qd-metric-link:hover, .qd-banner .qd-metric-link:focus-visible { background: #ffffff19; text-decoration-color: currentColor; }
+.qd-banner .qd-metric-link:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+.qd-score-ring .qd-metric-link { display: grid; place-items: center; width: 100%; height: 100%; align-content: center; border-radius: 50%; text-decoration: none; }
+.qd-banner small .qd-metric-link { display: inline-block; text-align: center; min-width: 24px; padding: 4px; font-size: 14px; font-weight: 700; color: white; }
+.qd-banner-training .qd-hero-score > strong .qd-metric-link, .qd-audit-sheet strong .qd-metric-link { display: block; text-decoration: none; }
+.qd-audit-sheet span .qd-metric-link { display: flex; justify-content: space-between; width: 100%; padding: 3px; text-decoration: none; }
+.qd-audit-sheet span .qd-metric-link b { text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 521px) and (max-width: 900px) {
+  .qd-banner .qd-banner-audit { padding-right: 70px; }
+}

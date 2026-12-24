@@ -10,6 +10,14 @@ const incidentMetrics = [
   ['closed', 'Closed', CircleCheck, '?status=Closed'],
 ];
 const motion = '(prefers-reduced-motion: reduce)';
+const approved = '/dashboard/kpi?view=approved';
+const onTrack = approved + '&status=on-track';
+const audits = '/dashboard/audit?view=audits';
+const trainingList = '/dashboard/training?view=';
+
+function Metric({ to, label, children }) {
+  return to ? <Link className="qd-metric-link" to={to} aria-label={label}>{children}</Link> : children;
+}
 
 export default function DashboardBanner({ name, loading, updated, connected, kpi, audit, training, incidents }) {
   const showIncidents = incidents !== undefined;
@@ -49,6 +57,7 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
   const total = counts ? counts.reduce((sum, item) => sum + item.count, 0) : null;
   const complete = counts ? counts.find(item => item._id === 'completed')?.count ?? 0 : null;
   const staff = !loading && training;
+  const compliant = staff && trainingList + 'compliant';
   const fallback = loading ? 'Loading data…' : 'Data unavailable';
   const incidentCount = key => loading ? '…' : incidents?.[key]?.toLocaleString() ?? '—';
   const slides = [
@@ -59,10 +68,10 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
       visual: <>
         <span className="qd-hero-orbit" aria-hidden="true" />
         <div className="qd-score-ring" style={{ '--score': (score ?? 0) * 3.6 + 'deg' }}>
-          <div><strong>{score == null ? '—' : score + '%'}</strong><span>on track</span></div>
+          <div><Metric to={stats && onTrack} label="View approved indicators on track"><strong>{score == null ? '—' : score + '%'}</strong><span>on track</span></Metric></div>
         </div>
         <p>Approved indicator health</p>
-        <small>{stats ? stats.onTrack + ' of ' + stats.total + ' records on track' : fallback}</small>
+        <small>{stats ? <><Metric to={onTrack} label="On-track reports">{stats.onTrack}</Metric> of <Metric to={approved} label="All approved reports">{stats.total}</Metric> records on track</> : fallback}</small>
       </>,
     },
     {
@@ -71,22 +80,22 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
       copy: 'Review overdue audits with the assigned leads and agree on the next step for each open review.',
       visual: <div className="qd-audit-sheet">
         <b><ClipboardCheck size={18} /> All clinical audits</b>
-        <strong>{total ?? '—'}</strong>
-        <span>Completed <b>{complete ?? '—'}</b></span>
-        <span>Overdue <b>{counts ? audit.overdue.length : '—'}</b></span>
+        <strong><Metric to={counts && audits} label="All clinical audits">{total ?? '—'}</Metric></strong>
+        <span><Metric to={counts && audits + '&status=completed'}>Completed <b>{complete ?? '—'}</b></Metric></span>
+        <span><Metric to={counts && audits + '&status=overdue'}>Overdue <b>{counts ? audit.overdue.length : '—'}</b></Metric></span>
         {!counts && <small>{fallback}</small>}
       </div>,
     },
     {
       theme: 'training', tag: 'Staff readiness',
       title: <>Training &amp;<br />renewals.</>,
-      copy: staff ? staff.expiringSoon + ' training ' + (staff.expiringSoon === 1 ? 'record expires' : 'records expire') + ' in the next 30 days. Schedule renewals before the expiry date.' : 'Review staff training requirements and plan renewals before records expire.',
+      copy: staff ? <><Metric to={trainingList + 'expiring'}>{staff.expiringSoon} training {staff.expiringSoon === 1 ? 'record expires' : 'records expire'} in the next 30 days</Metric>. Schedule renewals before the expiry date.</> : 'Review staff training requirements and plan renewals before records expire.',
       visual: <>
         <GraduationCap size={44} strokeWidth={1.5} />
-        <strong>{staff?.totalStaff ? staff.complianceRate + '%' : '—'}</strong>
+        <strong><Metric to={compliant} label="View compliant staff">{staff?.totalStaff ? staff.complianceRate + '%' : '—'}</Metric></strong>
         <p>Training compliance</p>
         <div className="qd-training-bar" aria-hidden="true"><span style={{ width: (staff?.complianceRate || 0) + '%' }} /></div>
-        <small>{staff ? staff.compliantCount + ' of ' + staff.totalStaff + ' staff compliant' : fallback}</small>
+        <small>{staff ? <><Metric to={compliant} label="Compliant staff count">{staff.compliantCount}</Metric> of <Metric to={trainingList + 'staff'} label="All staff in training overview">{staff.totalStaff}</Metric> staff compliant</> : fallback}</small>
       </>,
     },
   ];

@@ -33,7 +33,15 @@ export default function ClinicalAuditWorkspace() {
   const routeLocation = useLocation(), navigate = useNavigate();
   const { showNotification, confirm, fetchFeed } = useNotification();
   const [currentRole, setCurrentRole] = useState(null);
-  const [view, setView] = useState('dashboard');
+  const params = new URLSearchParams(routeLocation.search);
+  const register = params.get('view') === 'audits';
+  const [section, setSection] = useState('dashboard');
+  const view = register ? 'audits' : section;
+  const setView = next => {
+    if (register && next !== 'audits') navigate(routeLocation.pathname, { replace: true });
+    if (register && next === 'detail') setLocalStatus(status);
+    setSection(next);
+  };
   const [approvalAudit, setApprovalAudit] = useState(null);
   const [calendarFocusDate, setCalendarFocusDate] = useState('');
   const [audits, setAudits] = useState([]);
@@ -50,7 +58,16 @@ export default function ClinicalAuditWorkspace() {
   const [action, setAction] = useState(initialAction);
   const [comment, setComment] = useState('');
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [localStatus, setLocalStatus] = useState('');
+  const status = register ? (['schedule-rejected', 'pending-approval', 'scheduled', 'in-progress', 'pending-review', 'completed', 'overdue'].includes(params.get('status')) ? params.get('status') : '') : localStatus;
+  const setStatus = next => {
+    setLocalStatus(next);
+    if (register) {
+      if (next) params.set('status', next);
+      else params.delete('status');
+      navigate({ search: params.toString() }, { replace: true });
+    }
+  };
   const user = JSON.parse(localStorage.getItem('userInfo') || '{}');
   const userId = user._id || user.id;
   const isManager = ['quality', 'qualitymanager', 'superadmin'].includes((currentRole || user.role)?.toLowerCase());
@@ -92,7 +109,7 @@ export default function ClinicalAuditWorkspace() {
     let mounted = true;
     axios.get(`/api/audit/${encodeURIComponent(id)}`, config()).then(({ data }) => {
       if (!mounted) return;
-      setView('audits'); setStatus(data.status === 'pending-approval' ? 'pending-approval' : '');
+      setSection('audits'); setLocalStatus(data.status === 'pending-approval' ? 'pending-approval' : '');
       if (['pending-approval', 'schedule-rejected'].includes(data.status)) setApprovalAudit(data);
       navigate(routeLocation.pathname, { replace: true });
     }).catch(() => { if (mounted) setError('This audit request is no longer available.'); });
@@ -166,7 +183,8 @@ export default function ClinicalAuditWorkspace() {
   };
 
   const actions = audits.flatMap(a => (a.improvementActions || []).map(item => ({ ...item, auditId: a._id, auditTitle: a.auditTitle, auditorId: a.auditor?._id || a.auditor })));
-  const filtered = audits.filter(a => (!status || auditStatus(a) === status) && `${a.auditTitle} ${a.department || ''} ${a.location?.name || ''} ${(a.concernedPersons || []).map(p => p.employeeName).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
+  const overdueIds = new Set(stats?.overdue?.map(item => item._id));
+  const filtered = audits.filter(a => (!status || (status === 'overdue' && stats ? overdueIds.has(a._id) : auditStatus(a) === status)) && `${a.auditTitle} ${a.department || ''} ${a.location?.name || ''} ${(a.concernedPersons || []).map(p => p.employeeName).join(' ')}`.toLowerCase().includes(search.toLowerCase()));
   const criteria = active?.criteriaSnapshot?.length ? active.criteriaSnapshot : active?.templateId?.criteria || [];
   const canReview = active && isManager && String(active.auditor?._id || active.auditor) !== String(userId) && String(active.submittedBy) !== String(userId);
   const openSchedule = () => { setError(''); setEditingSchedule(null); setInitialSessionDate(''); setModal(true); };

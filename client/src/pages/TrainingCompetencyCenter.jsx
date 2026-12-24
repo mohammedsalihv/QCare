@@ -1,7 +1,9 @@
 import Permit from '../components/Permit';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import { getAuthConfig } from '../utils/authConfig';
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import TrainingResults from '../components/training/TrainingResults';
 import axios from 'axios';
 import DashboardLayout from '../components/DashboardLayout';
 import TrainingDashboard from '../components/training/TrainingDashboard';
@@ -11,17 +13,19 @@ import { useNotification } from '../components/NotificationContext';
 import { 
   GraduationCap, 
   LayoutDashboard, 
-  Users, 
   Grid3X3, 
   Plus, 
   FileSpreadsheet,
-  Award,
-  Search
+  Award
 } from 'lucide-react';
 
 const TrainingCompetencyCenter = () => {
   const { showNotification } = useNotification();
-  const [view, setView] = useState('dashboard'); // dashboard | personal | matrix
+  const [params, setParams] = useSearchParams();
+  const [section, setView] = useState('dashboard');
+  const filter = params.get('view');
+  const results = ['expiring', 'compliant', 'staff'].includes(filter);
+  const view = results ? 'results' : section;
   const [stats, setStats] = useState(null);
   const [records, setRecords] = useState([]);
   const [competencies, setCompetencies] = useState([]);
@@ -31,34 +35,30 @@ const TrainingCompetencyCenter = () => {
 
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}');
 
-  const fetchData = async () => {
-    try {
-      setLoading(true);
-      const config = getAuthConfig();
-
-      const [statsRes, recordsRes, frameworkRes, staffRes, complianceRes] = await Promise.all([
-        axios.get('/api/training/dashboard', config),
-        axios.get('/api/training/records', config),
-        axios.get('/api/training/framework', config),
-        axios.get('/api/users/directory', config),
-        axios.get(`/api/training/staff/${userInfo._id}/compliance`, config)
-      ]);
-
-      setStats(statsRes.data);
-      setRecords(recordsRes.data);
-      setCompetencies(frameworkRes.data);
-      setStaff(staffRes.data);
-      setCompliance(complianceRes.data);
-    } catch (error) {
-      showNotification(error.response?.data?.message || error.message, 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchData();
-  }, []);
+    if (results) return;
+    const controller = new AbortController();
+    const config = { ...getAuthConfig(), signal: controller.signal };
+    Promise.all([
+      axios.get('/api/training/dashboard', config),
+      axios.get('/api/training/records', config),
+      axios.get('/api/training/framework', config),
+      axios.get('/api/users/directory', config),
+      axios.get('/api/training/staff/' + userInfo._id + '/compliance', config)
+    ]).then(([summary, entries, framework, directory, personal]) => {
+      if (controller.signal.aborted) return;
+      setStats(summary.data);
+      setRecords(entries.data);
+      setCompetencies(framework.data);
+      setStaff(directory.data);
+      setCompliance(personal.data);
+    }).catch(error => {
+      if (!controller.signal.aborted) showNotification(error.response?.data?.message || error.message, 'error');
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [results, showNotification, userInfo._id]);
 
   const handleExport = async () => {
     try {
@@ -73,7 +73,7 @@ const TrainingCompetencyCenter = () => {
       link.setAttribute('download', 'TrainingRegister.xlsx');
       document.body.appendChild(link);
       link.click();
-    } catch (error) {
+    } catch {
       showNotification('Export failed', 'error');
     }
   };
@@ -121,7 +121,7 @@ const TrainingCompetencyCenter = () => {
            {filteredNav.map((item) => (
              <button
                key={item.id}
-               onClick={() => setView(item.id)}
+               onClick={() => { if (results) setParams({}, { replace: true }); setView(item.id); }}
                className={`flex items-center gap-3 px-8 py-3 rounded-2xl text-[12px] font-semibold normal-case tracking-normal transition-all ${
                  view === item.id ? 'bg-primary text-white shadow-lg' : 'text-slate-800 font-semibold hover:text-slate-800 hover:bg-slate-50'
                }`}
@@ -133,7 +133,7 @@ const TrainingCompetencyCenter = () => {
            <ModuleAuditLink className="px-6 py-3 rounded-2xl text-slate-800 hover:bg-slate-50" />
         </div>
 
-        {loading ? (
+        {results ? <TrainingResults key={filter} filter={filter} canViewStaff={filteredNav.some(item => item.id === 'matrix')} /> : loading ? (
           <div className="flex justify-center items-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-emerald-600"></div>
           </div>
