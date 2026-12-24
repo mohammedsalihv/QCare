@@ -3,9 +3,10 @@ const { protect } = require('../middleware/authMiddleware');
 const AuditLog = require('../models/AuditLog');
 const { modules, allowed } = require('../utils/requestAudit');
 router.use(protect);
-router.get('/modules', (req, res) => res.json(modules.filter(module => allowed(req.user, module))));
+const permittedModules = req => modules.filter(module => allowed(req.user, module) && !req.moduleBlocked?.(module.pages[0] === 'user-assignment' ? 'users' : module.pages[0]));
+router.get('/modules', (req, res) => res.json(permittedModules(req)));
 router.get('/', async (req, res) => {
-  const permitted = modules.filter(module => allowed(req.user, module));
+  const permitted = permittedModules(req);
   if (!permitted.length) return res.status(403).json({ message: 'Audit logs are restricted to authorized reviewers.' });
   const selected = req.query.module;
   if (selected && !permitted.some(module => module.key === selected)) return res.status(403).json({ message: 'You cannot access this module audit log.' });

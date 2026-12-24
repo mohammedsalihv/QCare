@@ -1,7 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import React, { useState, useEffect } from 'react';
 import WorkspaceNav from './WorkspaceNav';
-import { VisibilityContext, useModuleVisibility } from '../hooks/useModuleVisibility';
 import AppFooter from './AppFooter';
 import ProfileDrawer from './ProfileDrawer';
 import { io } from 'socket.io-client';
@@ -16,7 +15,6 @@ const DashboardLayout = ({ children }) => {
   let userInfo = null;
   try { userInfo = userInfoStr ? JSON.parse(userInfoStr) : null; } catch { /* An invalid session must return to sign-in. */ }
 
-  const visibility = useModuleVisibility(userInfo?.token);
   // Format user for components
   const user = userInfo ? {
     _id: userInfo._id,
@@ -60,7 +58,6 @@ const DashboardLayout = ({ children }) => {
   const closeProfileDrawer = () => setIsProfileDrawerOpen(false);
 
   return (
-    <VisibilityContext.Provider value={visibility}>
     <div className="qc-app">
       <WorkspaceNav openProfileDrawer={openProfileDrawer} user={user} />
       <main className="qc-main">{children}<AppFooter /></main>
@@ -70,7 +67,6 @@ const DashboardLayout = ({ children }) => {
         user={user}
       />
     </div>
-    </VisibilityContext.Provider>
   );
 };
 
