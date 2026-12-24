@@ -1,8 +1,8 @@
 import { createElement, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { changeList, changeMetrics } from '../../utils/changeMetrics';
 import { Activity, ChevronLeft, ChevronRight, ClipboardCheck, GraduationCap, Pause, Play, Clock3, Search, CircleAlert, CircleCheck } from 'lucide-react';
 
-const labels = ['Quality and safety', 'Clinical audits', 'Staff training', 'Incident management'];
 const incidentMetrics = [
   ['pending', 'Pending', Clock3, '?status=Pending'],
   ['investigating', 'Under investigation', Search, '?view=investigations'],
@@ -19,9 +19,13 @@ function Metric({ to, label, children }) {
   return to ? <Link className="qd-metric-link" to={to} aria-label={label}>{children}</Link> : children;
 }
 
-export default function DashboardBanner({ name, loading, updated, connected, kpi, audit, training, incidents }) {
+export default function DashboardBanner({ name, loading, updated, connected, kpi, audit, training, incidents, changes }) {
   const showIncidents = incidents !== undefined;
-  const count = showIncidents ? labels.length : labels.length - 1;
+  const showChanges = changes !== undefined;
+  const labels = ['Quality and safety', 'Clinical audits', 'Staff training'];
+  if (showIncidents) labels.push('Incident management');
+  if (showChanges) labels.push('Change management');
+  const count = labels.length;
   const [position, setIndex] = useState(0);
   const index = position % count;
   const [paused, setPaused] = useState(() => window.matchMedia(motion).matches);
@@ -59,7 +63,7 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
   const staff = !loading && training;
   const compliant = staff && trainingList + 'compliant';
   const fallback = loading ? 'Loading data…' : 'Data unavailable';
-  const incidentCount = key => loading ? '…' : incidents?.[key]?.toLocaleString() ?? '—';
+  const displayCount = (summary, key) => loading ? '…' : summary?.[key]?.toLocaleString() ?? '—';
   const slides = [
     {
       theme: 'quality', tag: 'Organization overview',
@@ -102,12 +106,24 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
 
   if (showIncidents) slides.push({
     theme: 'incidents', tag: 'Incident management',
-    title: <Link to="/dashboard/incidents"><strong>{incidentCount('total')}</strong> Total incidents</Link>,
+    title: <Link to="/dashboard/incidents"><strong>{displayCount(incidents, 'total')}</strong> Total incidents</Link>,
     copy: loading || !incidents ? fallback : 'Counts cover incidents you can view. Overdue incidents may also appear in another category.',
     visual: <dl className="qd-incident-grid">
       {incidentMetrics.map(([key, label, Icon, filter]) => <div key={key} className={'qd-incident-' + key}>
         <dt>{createElement(Icon, { size: 16, 'aria-hidden': true })}{label}</dt>
-        <dd><Link to={'/dashboard/incidents' + filter} aria-label={label + ' incidents, ' + incidentCount(key)}>{incidentCount(key)}</Link></dd>
+        <dd><Link to={'/dashboard/incidents' + filter} aria-label={label + ' incidents, ' + displayCount(incidents, key)}>{displayCount(incidents, key)}</Link></dd>
+      </div>)}
+    </dl>,
+  });
+
+  if (showChanges) slides.push({
+    theme: 'changes', tag: 'Change management',
+    title: <Link to={changeList()}><strong>{displayCount(changes, 'total')}</strong> Total change requests</Link>,
+    copy: loading || !changes ? fallback : 'Select a status to review matching requests. The total includes drafts.',
+    visual: <dl className="qd-incident-grid">
+      {changeMetrics.map(([key, label, Icon]) => <div key={key} className={'qd-change-' + key}>
+        <dt>{createElement(Icon, { size: 16, 'aria-hidden': true })}{label}</dt>
+        <dd><Link to={changeList(label)} aria-label={label + ' change requests, ' + displayCount(changes, key)}>{displayCount(changes, key)}</Link></dd>
       </div>)}
     </dl>,
   });
@@ -137,7 +153,7 @@ export default function DashboardBanner({ name, loading, updated, connected, kpi
           {paused ? <Play size={15} /> : <Pause size={15} />}
         </button>
         <button type="button" aria-label="Previous slide" onClick={() => select(index - 1)}><ChevronLeft size={18} /></button>
-        {labels.slice(0, count).map((label, i) => <button key={label} type="button" aria-label={label} aria-current={i === index} onClick={() => select(i)}><span /></button>)}
+        {labels.map((label, i) => <button key={label} type="button" aria-label={label} aria-current={i === index} onClick={() => select(i)}><span /></button>)}
         <button type="button" aria-label="Next slide" onClick={() => select(index + 1)}><ChevronRight size={18} /></button>
       </div>
     </div>
