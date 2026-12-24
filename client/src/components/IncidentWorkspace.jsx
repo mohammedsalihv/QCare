@@ -1,3 +1,4 @@
+import Permit from './Permit';
 import { createElement } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ClipboardList, Plus, Inbox, SearchCheck, ListChecks, UserRoundCheck, Clock3, ShieldCheck, FileChartColumn } from 'lucide-react';
@@ -29,11 +30,11 @@ export default function IncidentWorkspace({ children, beforeNavigate, busy = fal
   return <div className="iw-workspace">
     <aside className="iw-sidebar">
       <div className="iw-sidebar-title"><ShieldCheck size={20}/><div>Incident management<small>Report · investigate · improve</small></div></div>
-      <Link className="iw-new-report" aria-current={isNew ? 'page' : undefined} to="/dashboard/incidents/new" onClick={event => follow(event, '/dashboard/incidents/new')}><Plus size={17}/>Report incident</Link>
+      <Permit action="add"><Link className="iw-new-report" aria-current={isNew ? 'page' : undefined} to="/dashboard/incidents/new" onClick={event => follow(event, '/dashboard/incidents/new')}><Plus size={17}/>Report incident</Link></Permit>
       <nav aria-label="Incident management menu">{links.map(([key, label, Icon]) => {
         const target = '/dashboard/incidents' + (key ? '?view=' + key : '');
-        return <Link key={key} to={target} aria-current={isRegister && view === key ? 'page' : undefined} onClick={event => follow(event, target)}>{createElement(Icon, { size: 17, strokeWidth: 2 })}<span>{label}</span></Link>;
-      })}{canRoute && <Link to="/dashboard/incidents/settings" aria-current={location.pathname.endsWith('/settings') ? 'page' : undefined} onClick={event => follow(event, '/dashboard/incidents/settings')}><UserRoundCheck size={17}/><span>Incident settings</span></Link>}{canRoute && <Link to="/dashboard/incidents/audit-log" aria-current={location.pathname.endsWith('/audit-log') ? 'page' : undefined} onClick={event => follow(event, '/dashboard/incidents/audit-log')}><ClipboardList size={17}/><span>Audit log</span></Link>}</nav>
+        return <Permit key={key} action={key === 'reports' ? 'download' : key === 'approvals' ? 'close' : 'view'}><Link to={target} aria-current={isRegister && view === key ? 'page' : undefined} onClick={event => follow(event, target)}>{createElement(Icon, { size: 17, strokeWidth: 2 })}<span>{label}</span></Link></Permit>;
+      })}{canRoute && <Permit action="routing"><Link to="/dashboard/incidents/settings" aria-current={location.pathname.endsWith('/settings') ? 'page' : undefined} onClick={event => follow(event, '/dashboard/incidents/settings')}><UserRoundCheck size={17}/><span>Incident settings</span></Link></Permit>}{canRoute && <Permit action="history"><Link to="/dashboard/incidents/audit-log" aria-current={location.pathname.endsWith('/audit-log') ? 'page' : undefined} onClick={event => follow(event, '/dashboard/incidents/audit-log')}><ClipboardList size={17}/><span>Audit log</span></Link></Permit>}</nav>
       {sections && <nav className="iw-record-menu" aria-label="Sections in this incident"><p>This incident</p>{sections.map((label, index) => <button type="button" key={label} disabled={busy} aria-current={activeSection === index ? 'step' : undefined} onClick={() => onSectionChange(index)}><span className="iw-menu-number">{index + 1}</span>{label}</button>)}</nav>}
       <p className="iw-sidebar-help">Open an incident to review its details and next action. Available actions depend on your role.</p>
     </aside>

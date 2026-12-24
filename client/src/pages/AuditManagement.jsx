@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import { StatusBadge } from '../components/Indicators';
 import TableToolbar from '../components/TableToolbar';
 import CompactSearch from './../components/CompactSearch';
@@ -201,7 +202,7 @@ const AuditManagement = () => {
             <h1 className="text-2xl font-semibold text-slate-800 tracking-tight">Compliance & Quality Audits</h1>
           </div>
           
-          <button 
+          <Permit action="add"><button
             onClick={handleAddClick}
             className="flex items-center justify-between gap-4 px-6 py-4 bg-primary hover:bg-primary text-white rounded-md font-semibold transition-all shadow-lg shadow-none active:scale-95 group text-sm"
           >
@@ -210,7 +211,7 @@ const AuditManagement = () => {
                 <span>Schedule New Audit</span>
              </div>
              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-          </button>
+          </button></Permit>
         </div>
 
         {/* Audit Stats */}
@@ -324,18 +325,18 @@ const AuditManagement = () => {
                     </td>
                     <td className="px-6 py-6 text-right pr-8">
                        <div className="flex items-center justify-end gap-2.5">
-                          <button 
+                          <Permit action="edit"><button
                             onClick={() => handleEditClick(audit)}
                             className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-800 font-semibold flex items-center justify-center hover:bg-white hover:border-slate-900 hover:text-white transition-all duration-300 shadow-sm active:scale-95"
                           >
                              <FileEdit className="w-4 h-4" />
-                          </button>
-                          <button 
+                          </button></Permit>
+                          <Permit action="delete"><button
                             onClick={() => handleDeleteClick(audit)}
                             className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-800 font-semibold flex items-center justify-center hover:bg-rose-600 hover:border-rose-600 hover:text-white transition-all duration-300 shadow-sm active:scale-95"
                           >
                              <Trash2 className="w-4 h-4" />
-                          </button>
+                          </button></Permit>
                        </div>
                     </td>
                   </tr>
@@ -472,9 +473,9 @@ const AuditManagement = () => {
                    <button type="button" onClick={() => setShowModal(false)} className="flex-1 py-3 text-[12px] font-semibold text-slate-800 hover:bg-slate-50 hover:text-slate-800 rounded-2xl transition-all border border-slate-200 normal-case tracking-normal active:scale-95">
                      Discard
                    </button>
-                   <button type="submit" className="flex-[2] py-3 bg-primary text-white text-sm font-semibold rounded-md shadow-lg shadow-none hover:bg-primary transition-all active:scale-[0.98]">
+                   <Permit action={isEditing ? 'edit' : 'add'}><button type="submit" className="flex-[2] py-3 bg-primary text-white text-sm font-semibold rounded-md shadow-lg shadow-none hover:bg-primary transition-all active:scale-[0.98]">
                      {isEditing ? 'Confirm Audit Results' : 'Initialize Audit Schedule'}
-                   </button>
+                   </button></Permit>
                 </div>
               </form>
             </div>

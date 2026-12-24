@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import TableToolbar from '../TableToolbar';
 import CompactSearch from './../CompactSearch';
 import React from 'react';
@@ -15,10 +16,10 @@ const HighAlertMedicationList = ({ medications }) => {
               className="w-full pl-12 pr-4 py-3 bg-white rounded-2xl border border-slate-100 text-[13px] font-semibold outline-none focus:border-rose-500 transition-all"
             />
          </div>
-         <button className="px-6 py-3 bg-rose-600 text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-lg shadow-rose-200 hover:bg-rose-700 transition-all flex items-center gap-2">
+         <Permit action="highAlert"><button className="px-6 py-3 bg-rose-600 text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-lg shadow-rose-200 hover:bg-rose-700 transition-all flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Register Med
-         </button>
+         </button></Permit>
       </TableToolbar>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

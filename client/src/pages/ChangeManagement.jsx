@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import { StatusBadge, PriorityBadge } from '../components/Indicators';
 import Select from '../components/Select.jsx';
 import React, { useState, useEffect } from 'react';
@@ -128,13 +129,13 @@ const ChangeManagement = () => {
               </div>
            </div>
 
-           <button 
+           <Permit action="add"><button
              onClick={() => setShowModal(true)}
              className="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-primary hover:bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-lg"
            >
              <Plus className="w-4 h-4" />
              Initiate MOC Request
-           </button>
+           </button></Permit>
         </div>
 
         {/* Stats Grid */}
@@ -235,29 +236,29 @@ const ChangeManagement = () => {
                   {/* Actions footer */}
                   {isApprover && req.status === 'Pending Approval' && (
                     <div className="flex gap-3 mt-6 pt-4 border-t border-slate-100">
-                      <button 
+                      <Permit action="accept"><button
                         onClick={() => handleStatusChange(req._id, 'Approved')}
                         className="flex-1 py-3.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all"
                       >
                         Approve Request
-                      </button>
-                      <button 
+                      </button></Permit>
+                      <Permit action="reject"><button
                         onClick={() => handleStatusChange(req._id, 'Rejected')}
                         className="flex-1 py-3.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all"
                       >
                         Reject
-                      </button>
+                      </button></Permit>
                     </div>
                   )}
 
                   {req.status === 'Approved' && isApprover && (
                     <div className="mt-6 pt-4 border-t border-slate-100">
-                      <button 
+                      <Permit action="edit"><button
                         onClick={() => handleStatusChange(req._id, 'Implemented')}
                         className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all"
                       >
                         Mark as Fully Implemented
-                      </button>
+                      </button></Permit>
                     </div>
                   )}
 
@@ -402,12 +403,12 @@ const ChangeManagement = () => {
                   >
                     Cancel
                   </button>
-                  <button 
+                  <Permit action="add"><button
                     type="submit"
                     className="px-8 py-3.5 bg-primary hover:bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-xl shadow-slate-200"
                   >
                     Submit Request
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             </div>

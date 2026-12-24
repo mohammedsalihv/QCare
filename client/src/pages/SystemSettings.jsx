@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import './SystemSettings.css';
 import { RequiredMark, StatusBadge } from '../components/Indicators';
 import ModuleAuditLink from '../components/ModuleAuditLink';
@@ -216,12 +217,12 @@ const SystemSettings = () => {
                   <p>Manage directory connections and automatic user imports.</p>
                 </div>
                 <div className="ldap-buttons">
-                  <button className="ldap-btn" onClick={() => handleTriggerSync()} disabled={syncing}>
+                  <Permit action="sync"><button className="ldap-btn" onClick={() => handleTriggerSync()} disabled={syncing}>
                     <UserPlus size={16} />{syncing ? 'Importing…' : 'Import users'}
-                  </button>
-                  <button className="ldap-btn ldap-primary" onClick={() => openLdapModal()}>
+                  </button></Permit>
+                  <Permit action="configure"><button className="ldap-btn ldap-primary" onClick={() => openLdapModal()}>
                     <Plus size={17} />Add source
-                  </button>
+                  </button></Permit>
                 </div>
               </header>
               {!settings.ldapConfigs?.length ? (
@@ -244,9 +245,9 @@ const SystemSettings = () => {
                           </td>
                           <td data-label="Schedule">
                             <label className="ldap-switch">
-                              <input type="checkbox" role="switch" aria-label={'Schedule for ' + name}
+                              <Permit action="configure"><input type="checkbox" role="switch" aria-label={'Schedule for ' + name}
                                 name="scheduleEnabled" checked={!!config.scheduleEnabled}
-                                onChange={event => handleLdapChange(index, event)} />
+                                onChange={event => handleLdapChange(index, event)} /></Permit>
                               <span aria-hidden="true" />
                               {config.scheduleEnabled ? config.scheduleFrequency || 'Daily' : 'Off'}
                             </label>
@@ -259,15 +260,15 @@ const SystemSettings = () => {
                           <td data-label="Sync status"><StatusBadge value={config.executionStatus || 'Idle'} /></td>
                           <td data-label="Actions">
                             <div className="ldap-buttons">
-                              <button className="ldap-btn" disabled={syncing || !config._id} title="Sync now" aria-label={'Sync ' + name} onClick={() => handleTriggerSync(config._id)}>
+                              <Permit action="sync"><button className="ldap-btn" disabled={syncing || !config._id} title="Sync now" aria-label={'Sync ' + name} onClick={() => handleTriggerSync(config._id)}>
                                 <RefreshCcw size={16} className={syncing ? 'animate-spin' : ''} />
-                              </button>
+                              </button></Permit>
                               <button className="ldap-btn" title="Sync history" aria-label={'Sync history for ' + name}
                                 onClick={() => { setSelectedLogFilter(config.configName || 'All'); setActiveTab('logs'); }}>
                                 <History size={16} />
                               </button>
-                              <button className="ldap-btn" title="Edit source" aria-label={'Edit ' + name} onClick={() => openLdapModal(index)}><Edit size={16} /></button>
-                              <button className="ldap-btn ldap-remove" title="Remove source" aria-label={'Remove ' + name} onClick={() => removeLdapConfig(index)}><Trash2 size={16} /></button>
+                              <Permit action="configure"><button className="ldap-btn" title="Edit source" aria-label={'Edit ' + name} onClick={() => openLdapModal(index)}><Edit size={16} /></button></Permit>
+                              <Permit action="configure"><button className="ldap-btn ldap-remove" title="Remove source" aria-label={'Remove ' + name} onClick={() => removeLdapConfig(index)}><Trash2 size={16} /></button></Permit>
                             </div>
                           </td>
                         </tr>
@@ -457,24 +458,24 @@ const SystemSettings = () => {
 
                   {/* Modal Footer */}
                   <div className="ldap-footer">
-                    <button
+                    <Permit action="edit"><button
                       onClick={handleTestConnection}
                       disabled={testingConnection}
                       className="ldap-btn"
                     >
                       {testingConnection ? <RefreshCcw size={16} className="animate-spin text-slate-800" /> : <Play size={16} className="text-emerald-500" />}
                       Test Connection
-                    </button>
+                    </button></Permit>
                     <div className="flex items-center gap-3">
                       <button disabled={saving} onClick={() => closeLdapModal()} className="ldap-btn">Cancel</button>
-                      <button
+                      <Permit action="configure"><button
                         onClick={saveLdapConfig}
                         disabled={saving}
                         className="ldap-btn ldap-primary"
                       >
                         {saving && <RefreshCcw size={16} className="animate-spin" />}
                         {saving ? 'Saving…' : 'Save source'}
-                      </button>
+                      </button></Permit>
                     </div>
                   </div>
                 </div>
@@ -509,14 +510,14 @@ const SystemSettings = () => {
   className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-[#040404] transition-all text-[13px] font-semibold text-slate-800"
 />
 
-                    <button 
+                    <Permit action="sync"><button
                       onClick={() => handleTriggerSync(selectedLogFilter === 'All' ? null : settings.ldapConfigs?.find(c => c.configName === selectedLogFilter)?._id)}
                       disabled={syncing}
                       className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal hover:bg-primary transition-colors disabled:opacity-50"
                     >
                       <RefreshCcw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
                       {syncing ? 'Syncing...' : selectedLogFilter === 'All' ? 'Trigger Sync (All)' : `Sync (${selectedLogFilter})`}
-                    </button>
+                    </button></Permit>
                   </div>
                </div>
 
@@ -712,14 +713,14 @@ const SystemSettings = () => {
             <h1 className="text-xl font-semibold text-slate-800 tracking-tight normal-case">System Settings</h1>
             <p className="text-[13px] text-slate-800 font-semibold normal-case tracking-normal mt-1 opacity-60">Manage portal settings and review activity</p>
           </div>
-          {activeTab === 'ldap' && <button
+          {activeTab === 'ldap' && <Permit action="configure"><button
             onClick={handleSubmit}
             disabled={saving}
             className="ldap-btn ldap-primary"
           >
             {saving ? <RefreshCcw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{saving ? 'Saving...' : 'Save All Changes'}</span>
-          </button>}
+          </button></Permit>}
         </div>
 
         <div className="settings-layout">

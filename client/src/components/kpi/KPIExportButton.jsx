@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import { useState } from 'react';
 import axios from 'axios';
 import { Download } from 'lucide-react';
@@ -37,14 +38,14 @@ const KPIExportButton = ({ period, year }) => {
   };
 
   return (
-    <button
+    <Permit action="download"><button
       onClick={handleExport}
       disabled={loading || !canDownload}
       className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
     >
       <Download className="w-4 h-4" />
       {loading ? 'Exporting...' : 'Export Excel'}
-    </button>
+    </button></Permit>
   );
 };
 

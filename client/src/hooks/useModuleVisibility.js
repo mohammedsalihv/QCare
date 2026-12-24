@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import axios from 'axios';
 import { availableWorkspaces, defaultHidden } from '../utils/workspaces';
 
+import tasks from '../../../server/utils/moduleTasks.json';
 export const VisibilityContext = createContext({ hidden: defaultHidden });
 export const accessKey = slug => slug === 'user-assignment' ? 'users' : slug;
 export const isDenied = (rules, role, slug, action) => {
@@ -10,7 +11,8 @@ export const isDenied = (rules, role, slug, action) => {
 };
 export function useActionAllowed(slug, action) {
   const { denied = [], role } = useContext(VisibilityContext);
-  return !isDenied(denied, role, slug, action);
+  const parent = tasks[slug]?.[action]?.[0];
+  return !isDenied(denied, role, slug, action) && (!parent || !isDenied(denied, role, slug, parent));
 }
 export function roleKey(role) {
   const name = role?.replace(/\s/g, '').toLowerCase();
@@ -50,11 +52,11 @@ export function useModuleVisibility(token) {
       window.removeEventListener('focus', load);
     };
   }, [token]);
-  const save = async (hidden, revision, denied) => {
-    const { data } = await axios.put(endpoint, { hidden, revision, denied }, {
+  const save = async (hidden, revision, denied, exceptions) => {
+    const { data } = await axios.put(endpoint, { hidden, revision, denied, exceptions }, {
       headers: { Authorization: 'Bearer ' + token },
     });
     setSaved(data);
   };
-  return { hidden: saved?.hidden ?? defaultHidden, denied: saved?.denied ?? [], revision: saved?.revision, failed, save };
+  return { hidden: saved?.hidden ?? defaultHidden, denied: saved?.denied ?? [], exceptions: saved?.exceptions ?? {}, revision: saved?.revision, failed, save };
 }

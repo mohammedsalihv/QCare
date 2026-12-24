@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import { getAuthConfig } from '../utils/authConfig';
 import React, { useState, useEffect } from 'react';
@@ -101,17 +102,17 @@ const TrainingCompetencyCenter = () => {
            </div>
 
            <div className="flex gap-3 w-full md:w-auto">
-              <button 
+              <Permit action="download"><button
                 onClick={handleExport}
                 className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-white text-slate-800 font-semibold rounded-2xl border border-slate-200 text-[12px] normal-case tracking-normal hover:bg-slate-50 transition-all shadow-sm"
               >
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
                 Export Register
-              </button>
-              <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-95">
+              </button></Permit>
+              <Permit action="records"><button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-95">
                 <Plus className="w-4 h-4" />
                 Log Training
-              </button>
+              </button></Permit>
            </div>
         </div>
 

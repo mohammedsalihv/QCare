@@ -1,3 +1,4 @@
+import Permit from './Permit';
 import { StatusBadge, RiskBadge } from './Indicators';
 import axios from 'axios';
 import { useState } from 'react';
@@ -30,7 +31,7 @@ export default function IncidentReportDetails({ incident, attachmentsOnly = fals
   const status = statusInfo(incident.status);
   const evidence = <section className="id-evidence" aria-label="Report attachments">
     <div className="id-section-title"><Paperclip size={17} aria-hidden="true"/><h3>Attachments</h3><span className="id-count">{incident.attachments?.length || 0}</span></div>
-    {incident.attachments?.length ? <ul className="id-files">{incident.attachments.map(file => <li key={file._id}><button type="button" disabled={downloading !== null} onClick={() => download(file)} aria-label={'Download ' + file.name}><FileText size={18} aria-hidden="true"/><span><strong>{file.name}</strong><small>{file.size < 1024 * 1024 ? (file.size / 1024).toFixed(1) + ' KB' : (file.size / 1024 / 1024).toFixed(1) + ' MB'} · {downloading === file._id ? 'Downloading…' : 'Download attachment'}</small></span><Download size={16} aria-hidden="true"/></button></li>)}</ul> : <p className="id-muted">No files attached to this report.</p>}
+    {incident.attachments?.length ? <ul className="id-files">{incident.attachments.map(file => <li key={file._id}><Permit action="attachments"><button type="button" disabled={downloading !== null} onClick={() => download(file)} aria-label={'Download ' + file.name}><FileText size={18} aria-hidden="true"/><span><strong>{file.name}</strong><small>{file.size < 1024 * 1024 ? (file.size / 1024).toFixed(1) + ' KB' : (file.size / 1024 / 1024).toFixed(1) + ' MB'} · {downloading === file._id ? 'Downloading…' : 'Download attachment'}</small></span><Download size={16} aria-hidden="true"/></button></Permit></li>)}</ul> : <p className="id-muted">No files attached to this report.</p>}
     {error && <p role="alert" className="iw-error">{error}</p>}
   </section>;
   if (attachmentsOnly) return evidence;

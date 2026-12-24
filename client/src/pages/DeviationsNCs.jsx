@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import { StatusBadge, RiskBadge } from '../components/Indicators';
 import Table from '../components/Table.jsx';
 import Select from '../components/Select.jsx';
@@ -110,13 +111,13 @@ const DeviationsNCs = () => {
               </div>
            </div>
 
-           <button 
+           <Permit action="add"><button
              onClick={() => setShowModal(true)}
              className="w-full md:w-auto flex items-center justify-center gap-2 px-6 py-3.5 bg-primary hover:bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-lg"
            >
              <Plus className="w-4 h-4" />
              Log Deviation / NC
-           </button>
+           </button></Permit>
         </div>
 
         {/* Stats Grid */}
@@ -215,28 +216,28 @@ const DeviationsNCs = () => {
                         <td className="p-6 text-right">
                           <div className="flex justify-end gap-2">
                             {item.status === 'Logged' && isManager && (
-                              <button 
+                              <Permit action="investigate"><button
                                 onClick={() => handleStatusChange(item._id, 'Under Investigation')}
                                 className="px-4 py-2 bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all hover:bg-primary"
                               >
                                 Investigate
-                              </button>
+                              </button></Permit>
                             )}
                             {item.status === 'Under Investigation' && isManager && (
                               <>
-                                <button 
+                                <Permit action="link"><button
                                   onClick={() => handleStatusChange(item._id, 'CAPA Linked')}
                                   className="px-4 py-2 bg-indigo-600 text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all hover:bg-indigo-700 flex items-center gap-1"
                                 >
                                   <Link2 className="w-3.5 h-3.5" />
                                   Link CAPA
-                                </button>
-                                <button 
+                                </button></Permit>
+                                <Permit action="close"><button
                                   onClick={() => handleStatusChange(item._id, 'Closed')}
                                   className="px-4 py-2 bg-teal-600 text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all hover:bg-teal-700"
                                 >
                                   Close
-                                </button>
+                                </button></Permit>
                               </>
                             )}
                           </div>
@@ -342,12 +343,12 @@ const DeviationsNCs = () => {
                   >
                     Cancel
                   </button>
-                  <button 
+                  <Permit action="add"><button
                     type="submit"
                     className="px-8 py-3.5 bg-primary hover:bg-primary text-white rounded-xl text-[12px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-xl shadow-slate-200"
                   >
                     Log Event
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             </div>

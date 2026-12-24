@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts';
 import { Droplets, Plus } from 'lucide-react';
@@ -28,10 +29,10 @@ const HandHygieneTracker = ({ trendData }) => {
                  <div className="h-full bg-primary w-[84.2%]" />
               </div>
            </div>
-           <button className="mt-8 w-full py-4 bg-primary rounded-2xl text-[12px] font-semibold normal-case tracking-normal hover:bg-primary transition-all flex items-center justify-center gap-2">
+           <Permit action="hygiene"><button className="mt-8 w-full py-4 bg-primary rounded-2xl text-[12px] font-semibold normal-case tracking-normal hover:bg-primary transition-all flex items-center justify-center gap-2">
               <Plus className="w-4 h-4" />
               New Audit Entry
-           </button>
+           </button></Permit>
         </div>
 
         {/* Trend Chart */}

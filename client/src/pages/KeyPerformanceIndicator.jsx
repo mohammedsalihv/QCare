@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import { StatusBadge } from '../components/Indicators';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import TableToolbar from '../components/TableToolbar';
@@ -484,7 +485,7 @@ const KeyPerformanceIndicator = () => {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="is-empty"><BarChart2 size={30} /><h5>No performance data yet</h5><p>Submit indicator results to compare performance against targets.</p><button onClick={() => setActiveTab("indicator-data-submission")}>Submit data <ChevronRight size={16} /></button></div>
+                    <div className="is-empty"><BarChart2 size={30} /><h5>No performance data yet</h5><p>Submit indicator results to compare performance against targets.</p><Permit action="entry"><button onClick={() => setActiveTab("indicator-data-submission")}>Submit data <ChevronRight size={16} /></button></Permit></div>
                   )}
                 </div>
               </div>
@@ -579,12 +580,12 @@ const KeyPerformanceIndicator = () => {
                 </div>
                 {isQualityManager && (
                   <div className="flex gap-2">
-                    <button 
+                    <Permit action="add"><button
                       onClick={() => setShowAddCriteriaModal(true)}
                       className="px-4 py-2.5 bg-primary hover:bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all flex items-center gap-2"
                     >
                       <Plus className="w-4 h-4" /> Add Selection Criteria
-                    </button>
+                    </button></Permit>
                   </div>
                 )}
               </div>
@@ -624,12 +625,12 @@ const KeyPerformanceIndicator = () => {
                         <td className="p-3.5 text-slate-500">{item.date}</td>
                         {isQualityManager && (
                           <td className="p-3.5">
-                            <button 
+                            <Permit action="delete"><button
                               onClick={() => handleDeleteCriteria(item._id)}
                               className="p-2 bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 rounded-lg transition-colors"
                             >
                               <Trash className="w-3.5 h-3.5" />
-                            </button>
+                            </button></Permit>
                           </td>
                         )}
                       </tr>
@@ -648,12 +649,12 @@ const KeyPerformanceIndicator = () => {
                 </div>
                 {isQualityManager && (
                   <div className="flex gap-2">
-                    <button 
+                    <Permit action="add"><button
                       onClick={() => setShowAddTypeModal(true)}
                       className="px-4 py-2.5 bg-primary hover:bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all flex items-center gap-2"
                     >
                       <Plus className="w-4 h-4" /> Add Indicator Type
-                    </button>
+                    </button></Permit>
                   </div>
                 )}
               </div>
@@ -693,12 +694,12 @@ const KeyPerformanceIndicator = () => {
                         <td className="p-3.5 text-slate-500">{item.date}</td>
                         {isQualityManager && (
                           <td className="p-3.5">
-                            <button 
+                            <Permit action="delete"><button
                               onClick={() => handleDeleteType(item._id)}
                               className="p-2 bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 rounded-lg transition-colors"
                             >
                               <Trash className="w-3.5 h-3.5" />
-                            </button>
+                            </button></Permit>
                           </td>
                         )}
                       </tr>
@@ -723,7 +724,7 @@ const KeyPerformanceIndicator = () => {
                   />
                   <div className="flex justify-end gap-2">
                     <button onClick={() => setShowAddCriteriaModal(false)} className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Cancel</button>
-                    <button onClick={handleAddCriteria} className="px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Save</button>
+                    <Permit action="add"><button onClick={handleAddCriteria} className="px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Save</button></Permit>
                   </div>
                 </div>
               </div>
@@ -744,7 +745,7 @@ const KeyPerformanceIndicator = () => {
                   />
                   <div className="flex justify-end gap-2">
                     <button onClick={() => setShowAddTypeModal(false)} className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Cancel</button>
-                    <button onClick={handleAddType} className="px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Save</button>
+                    <Permit action="add"><button onClick={handleAddType} className="px-4 py-2.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">Save</button></Permit>
                   </div>
                 </div>
               </div>
@@ -800,12 +801,12 @@ const KeyPerformanceIndicator = () => {
                 </div>
 
                 <div className="flex justify-end">
-                  <button 
+                  <Permit action="alerts"><button
                     type="submit"
                     className="px-6 py-3.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all"
                   >
                     Add Alert Rule
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             )}
@@ -830,12 +831,12 @@ const KeyPerformanceIndicator = () => {
                       <td className="p-3 text-slate-500 italic max-w-xs truncate">{item.template}</td>
                       {isQualityManager && (
                         <td className="p-3">
-                          <button 
+                          <Permit action="delete"><button
                             onClick={() => handleDeleteNotificationRule(item._id)}
                             className="p-1.5 text-slate-500 hover:text-rose-600 rounded transition-colors"
                           >
                             <Trash className="w-4 h-4" />
-                          </button>
+                          </button></Permit>
                         </td>
                       )}
                     </tr>
@@ -865,12 +866,12 @@ const KeyPerformanceIndicator = () => {
                 >
                   &larr; Back to Registry
                 </button>
-                <button 
+                <Permit action="download"><button
                   onClick={() => window.print()}
                   className="px-4 py-2 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all flex items-center gap-2"
                 >
                   <Printer className="w-4 h-4" /> Print Definition
-                </button>
+                </button></Permit>
               </div>
 
               {/* View Indicator Title Header */}
@@ -1124,12 +1125,12 @@ const KeyPerformanceIndicator = () => {
                   >
                     Cancel
                   </button>
-                  <button 
+                  <Permit action="definition"><button
                     type="submit" 
                     className="px-6 py-3.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all shadow-md"
                   >
                     Save Definition
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             </div>
@@ -1148,12 +1149,12 @@ const KeyPerformanceIndicator = () => {
             {/* Action Buttons */}
             {isQualityManager && (
               <div className="flex justify-end gap-3 pt-2">
-                <button 
+                <Permit action="definition"><button
                   onClick={() => setDefinitionView('add')}
                   className="px-5 py-3 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all flex items-center gap-2 shadow-sm"
                 >
                   <Plus className="w-4 h-4" /> Add New Indicator Definition
-                </button>
+                </button></Permit>
               </div>
             )}
 
@@ -1162,7 +1163,7 @@ const KeyPerformanceIndicator = () => {
               {['Active (Approved)', 'Drafts / Inactive'].map((tab, idx) => {
                 const targetVal = idx === 0 ? 'Active' : 'Inactive';
                 return (
-                  <button
+                  <Permit key={tab} action="edit"><button
                     key={tab}
                     onClick={() => setIndicatorActiveTab(targetVal)}
                     className={`px-8 py-3.5 text-[13px] font-semibold normal-case tracking-normal border-t border-x rounded-t-2xl transition-all ${
@@ -1172,7 +1173,7 @@ const KeyPerformanceIndicator = () => {
                     }`}
                   >
                     {tab}
-                  </button>
+                  </button></Permit>
                 );
               })}
             </div>
@@ -1305,9 +1306,9 @@ const KeyPerformanceIndicator = () => {
                 </div>
 
                 <div className="flex justify-end pt-4">
-                  <button type="submit" className="px-6 py-3.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">
+                  <Permit action="entry"><button type="submit" className="px-6 py-3.5 bg-[var(--color-primary)] hover:bg-[var(--color-primary)]/90 text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl transition-all">
                     Submit Values
-                  </button>
+                  </button></Permit>
                 </div>
               </form>
             )}
@@ -1381,18 +1382,18 @@ const KeyPerformanceIndicator = () => {
                       <td className="p-3 text-slate-500">{item.createdBy?.employeeName || 'Quality Manager'}</td>
                       {isQualityManager && (
                         <td className="p-3 flex gap-2">
-                          <button 
+                          <Permit action="validate"><button
                             onClick={() => handleValidateApprove(item._id)}
                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-semibold normal-case tracking-normal rounded-lg transition-all"
                           >
                             Approve Validation
-                          </button>
-                          <button 
+                          </button></Permit>
+                          <Permit action="validate"><button
                             onClick={() => handleValidateReject(item._id)}
                             className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-650 text-[12px] font-semibold normal-case tracking-normal rounded-lg transition-all"
                           >
                             Reject
-                          </button>
+                          </button></Permit>
                         </td>
                       )}
                     </tr>
@@ -1440,12 +1441,12 @@ const KeyPerformanceIndicator = () => {
                       <td className="p-3 text-slate-500">{item.validatedBy?.employeeName || 'Quality Validator'}</td>
                       {isQualityManager && (
                         <td className="p-3">
-                          <button 
+                          <Permit action="publish"><button
                             onClick={() => handleApprovePublish(item._id)}
                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[12px] font-semibold normal-case tracking-normal rounded-lg transition-all"
                           >
                             Sign & Publish
-                          </button>
+                          </button></Permit>
                         </td>
                       )}
                     </tr>

@@ -1,3 +1,4 @@
+import Permit from '../components/Permit';
 import ModuleAuditLink from '../components/ModuleAuditLink';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
@@ -73,10 +74,10 @@ const MedicalAffairsCenter = () => {
                 <FileBadge className="w-4 h-4 text-emerald-600" />
                 DOH Dataflow Sync
               </button>
-              <button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-95">
+              <Permit action="add"><button className="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-2xl text-[12px] font-semibold normal-case tracking-normal shadow-xl shadow-slate-200 hover:bg-primary transition-all active:scale-95">
                 <UserPlus className="w-4 h-4" />
                 Add Clinician
-              </button>
+              </button></Permit>
            </div>
         </div>
 
@@ -110,7 +111,7 @@ const MedicalAffairsCenter = () => {
                   <Activity className="w-16 h-16 text-slate-800 font-semibold mb-6" />
                   <h3 className="text-xl font-semibold text-slate-800 normal-case tracking-tight">Credential Verification Register</h3>
                   <p className="text-[13px] text-slate-800 font-semibold max-w-sm mt-2">Central log for BLS, ACLS, Malpractice Insurance, and Primary Source Verification (Dataflow).</p>
-                  <button className="mt-8 px-8 py-4 bg-slate-100 text-[12px] font-semibold normal-case tracking-normal rounded-2xl hover:bg-emerald-600 hover:text-white transition-all">Upload New Credential</button>
+                  <Permit module="mall-credential" action="add"><button className="mt-8 px-8 py-4 bg-slate-100 text-[12px] font-semibold normal-case tracking-normal rounded-2xl hover:bg-emerald-600 hover:text-white transition-all">Upload New Credential</button></Permit>
                </div>
             )}
           </div>

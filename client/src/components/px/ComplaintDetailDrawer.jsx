@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import React, { useState } from 'react';
 import { X, User, Calendar, MessageSquare, ShieldAlert, CheckCircle2, Plus, Clock } from 'lucide-react';
 
@@ -76,12 +77,12 @@ const ComplaintDetailDrawer = ({ complaint, isOpen, onClose, onAcknowledge, onRe
                          placeholder="Log investigation action..."
                          className="flex-1 px-4 py-2 text-[13px] bg-slate-50 rounded-xl border border-slate-100 outline-none focus:border-[#040404]"
                        />
-                       <button 
+                       <Permit action="edit"><button
                          onClick={() => { onAddAction(actionNote); setActionNote(''); }}
                          className="px-4 py-2 bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-xl"
                        >
                          Post
-                       </button>
+                       </button></Permit>
                     </div>
                  </div>
               </div>
@@ -92,28 +93,28 @@ const ComplaintDetailDrawer = ({ complaint, isOpen, onClose, onAcknowledge, onRe
         <div className="p-8 border-t border-slate-100 bg-slate-50/50 ">
            <div className="flex gap-3">
               {complaint.status === 'open' && (
-                <button 
+                <Permit action="acknowledge"><button
                   onClick={onAcknowledge}
                   className="flex-1 py-4 bg-primary text-white text-[12px] font-semibold normal-case tracking-normal rounded-2xl shadow-lg shadow-[#040404]/20 hover:bg-primary transition-all"
                 >
                   Acknowledge
-                </button>
+                </button></Permit>
               )}
               {['acknowledged', 'investigating'].includes(complaint.status) && (
-                <button 
+                <Permit action="resolve"><button
                   onClick={onResolve}
                   className="flex-1 py-4 bg-emerald-600 text-white text-[12px] font-semibold normal-case tracking-normal rounded-2xl shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition-all"
                 >
                   Mark Resolved
-                </button>
+                </button></Permit>
               )}
               {!complaint.escalatedToDOH && (
-                <button 
+                <Permit action="escalate"><button
                   onClick={onEscalate}
                   className="px-8 py-4 bg-rose-100 text-rose-600 text-[12px] font-semibold normal-case tracking-normal rounded-2xl hover:bg-rose-200 transition-all"
                 >
                   Escalate to DOH
-                </button>
+                </button></Permit>
               )}
            </div>
         </div>

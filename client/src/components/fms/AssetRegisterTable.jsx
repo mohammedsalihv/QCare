@@ -1,3 +1,4 @@
+import Permit from '../Permit';
 import { StatusBadge } from '../Indicators';
 import Table from '../Table.jsx';
 import React from 'react';
@@ -60,13 +61,13 @@ const AssetRegisterTable = ({ assets, onMaintenance, onHistory }) => {
                 </td>
                 <td className="p-6">
                    <div className="flex gap-2">
-                      <button 
+                      <Permit module="equipment" action="maintenance"><button
                         onClick={() => onMaintenance(asset)}
                         className="p-2 bg-slate-100 text-slate-800 font-semibold hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all"
                         title="Log Maintenance"
                       >
                          <PenTool className="w-4 h-4" />
-                      </button>
+                      </button></Permit>
                       <button 
                         onClick={() => onHistory(asset._id)}
                         className="p-2 bg-slate-100 text-slate-800 font-semibold hover:text-slate-800 hover:bg-slate-200 rounded-xl transition-all"
