@@ -22,49 +22,26 @@ const changeFields = body => Object.fromEntries(
 
 exports.getChangeRequests = async (req, res) => {
   try {
-    let list = await ChangeRequest.find().populate('requestedBy', 'employeeName').sort({ createdAt: -1 });
-    
-    // Auto-seed if empty
-    if (list.length === 0) {
-      const demoData = [
-        {
-          changeId: 'MOC-1092',
-          title: 'Implement Electronic Prescription Module',
-          description: 'Transitioning clinical oncology division from paper prescriptions to the EMR prescription module to reduce transcription errors.',
-          reason: 'Enhanced safety, reduction of dosage errors, and direct integration with pharma registry.',
-          department: 'Oncology',
-          priority: 'High',
-          impactAssessment: {
-            clinical: 'Highly positive - eliminates handwritten prescription errors.',
-            operational: 'Requires 4 hours of training per staff nurse and physician.',
-            financial: 'Within EMR annual licensing budget.'
-          },
-          status: 'Pending Approval',
-          requestedBy: req.user._id, status: 'Pending Approval', approvedBy: undefined, decisionBy: undefined, decisionAt: undefined
-        },
-        {
-          changeId: 'MOC-1021',
-          title: 'Upgrade ICU Backup Power UPS',
-          description: 'Replacing older 10kVA UPS in ICU Ward A with a modern 20kVA unit to ensure continuous monitoring and ventilator support.',
-          reason: 'Older UPS has shown battery degradation during weekly load tests.',
-          department: 'Biomedical & ICU',
-          priority: 'Critical',
-          impactAssessment: {
-            clinical: 'Critical for patient life support continuity during grid transfers.',
-            operational: 'Requires temporary scheduling of alternative power source during the 2-hour installation window.',
-            financial: 'Allocated in annual facility safety capital budget.'
-          },
-          status: 'Approved',
-          requestedBy: req.user._id, status: 'Pending Approval', approvedBy: undefined, decisionBy: undefined, decisionAt: undefined
-        }
-      ];
-      await ChangeRequest.insertMany(demoData);
-      list = await ChangeRequest.find().populate('requestedBy', 'employeeName').sort({ createdAt: -1 });
-    }
-    
+    const list = await ChangeRequest.find().populate('requestedBy', 'employeeName').sort({ createdAt: -1 });
     res.json(list);
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+exports.getChangeDashboard = async (req, res) => {
+  try {
+    const rows = await ChangeRequest.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]);
+    const counts = new Map(rows.map(row => [row._id, row.count]));
+    res.set('Cache-Control', 'no-store').json({
+      total: rows.reduce((sum, row) => sum + row.count, 0),
+      pending: counts.get('Pending Approval') ?? 0,
+      approved: counts.get('Approved') ?? 0,
+      rejected: counts.get('Rejected') ?? 0,
+      implemented: counts.get('Implemented') ?? 0,
+    });
+  } catch {
+    res.status(500).json({ message: 'Could not load change request counts.' });
   }
 };
 
