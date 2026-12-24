@@ -2,6 +2,7 @@ import { useContext, useState } from 'react';
 import { Save, Search } from 'lucide-react';
 import { VisibilityContext, accessKey } from '../hooks/useModuleVisibility';
 import { roleOptions } from '../utils/roles';
+import capabilities from '../../../server/utils/moduleActions.json';
 import { workspaces, matchesToolSearch } from '../utils/workspaces';
 
 export default function ModuleManagement() {
@@ -17,9 +18,9 @@ export default function ModuleManagement() {
   const groups = workspaces.map(group => ({
     ...group, links: group.links.filter(([label, slug]) => !query.trim() || matchesToolSearch(query, label, slug, group.name)),
   })).filter(group => group.links.length);
-  const toggle = (slug, role) => {
+  const toggle = (slug, role, action) => {
     const list = role ? restrictions : selected;
-    const id = role ? role + ':' + accessKey(slug) : slug;
+    const id = role ? role + ':' + accessKey(slug) + (action ? ':' + action : '') : slug;
     const next = list.includes(id) ? list.filter(item => item !== id) : [...list, id];
     setDraft({ hidden: selected, denied: restrictions, revision: draft?.revision ?? revision,
       [role ? 'denied' : 'hidden']: next });
@@ -40,7 +41,7 @@ export default function ModuleManagement() {
   return <section className="space-y-4">
     <header className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
       <div><h2 className="text-lg font-semibold">Module Management</h2>
-        <p className="text-sm text-slate-600">Visibility controls the menu and search. Expand Role access to control who can open a module, including by direct link. Existing record and action permissions still apply.</p></div>
+        <p className="text-sm text-slate-600">Visibility controls menu placement. Expand Role access to manage individual actions. Turning off View hides the page. Block the whole role to stop all actions. Enabled actions still require the usual record, assignment and reviewer permissions.</p></div>
       <div className="flex flex-wrap gap-3 items-center">
         <label className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 flex-1 min-w-40">
           <Search size={16} /><input type="search" aria-label="Search modules" placeholder="Search modules" className="w-full min-w-0 text-sm" value={query} onChange={event => setQuery(event.target.value)} />
@@ -72,12 +73,30 @@ export default function ModuleManagement() {
               {roleOptions.map(({ value, label: name }) => {
                 const fixed = value === 'SuperAdmin';
                 const allowed = !blocked(value);
-                const listed = visible && allowed && (!group.admin || fixed || value === 'admin');
-                return <label key={value} className="flex items-center gap-2 py-2 border-b border-slate-200 last:border-0">
+                const permission = action => !restrictions.includes(value + ':' + accessKey(slug) + ':' + action);
+                const listed = visible && allowed && permission('view') && (!group.admin || fixed || value === 'admin');
+                return <div key={value} className="py-3 border-b border-slate-200 last:border-0">
+                <label className="flex items-center gap-2">
                   <span className="flex-1">{name}<small className="block text-slate-500">{listed ? 'In menu' : 'Off menu'}</small></span>
                   <span className={allowed ? 'text-teal-800' : 'text-rose-700'}>{fixed ? 'Always allowed' : !eligible(value) ? 'Role restricted' : allowed ? 'Allowed' : 'Blocked'}</span>
                   <input className="qc-module-switch" type="checkbox" role="switch" aria-label={label + ' access for ' + name} checked={allowed} disabled={saving || fixed || !eligible(value)} onChange={() => toggle(slug, value)} />
-                </label>;
+                </label>
+                <div className="qc-role-actions" role="group" aria-label={label + ' permissions for ' + name}>
+                  {['View','Add','Edit','Delete','Approve','Download'].map(title => {
+                    const action = title.toLowerCase();
+                    const rule = action === 'view' || capabilities[accessKey(slug)]?.[action];
+                    const supported = rule === true || (Array.isArray(rule) && (fixed || rule.includes(value)));
+                    const enabled = supported && allowed && permission(action);
+                    return <label key={action} className={enabled ? 'is-enabled' : ''}>
+                      {title}
+                      {supported ? <input type="checkbox" role="switch" className="qc-module-switch"
+                        aria-label={label + ' ' + title + ' for ' + name} checked={enabled}
+                        disabled={!allowed || saving || fixed} onChange={() => toggle(slug, value, action)} />
+                        : <span title={rule ? 'Restricted by role' : 'Not available in this module'}>{rule ? 'Restricted' : 'N/A'}</span>}
+                    </label>;
+                  })}
+                </div>
+                </div>;
               })}
             </div>
           </details>
@@ -115,7 +134,7 @@ const notes = {
   settings: 'Admins manage LDAP and view logs. Only super admins can change module access.',
   'mail-log': 'Admins can review mail history.',
   'audit-log': 'Admins can review system activity. Quality Managers can review eligible module logs. Blocking access also blocks shared audit history.',
-  incidents: 'Report and review permitted incidents. Only super admins can edit reports. Quality Managers and super admins can delete.',
+  incidents: 'Edit covers workflow updates. Only super admins can edit the original report. Approve covers acceptance, decisions and closure for eligible reviewers. Quality Managers and super admins can delete.',
   audit: 'Quality Officers submit schedules for review. Quality Managers and super admins can approve them.',
   'clinical-privileges': 'Staff can apply. Admins can view applications. Approvals require a designated reviewer.',
   'mall-credential': 'Credential records and expiry checks retain their existing reviewer restrictions.',

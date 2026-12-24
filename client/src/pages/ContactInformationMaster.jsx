@@ -22,7 +22,11 @@ import {
   XCircle
 } from 'lucide-react';
 
+import { useActionAllowed } from '../hooks/useModuleVisibility';
 const ContactInformationMaster = () => {
+  const canAdd = useActionAllowed('contact-master', 'add');
+  const canEdit = useActionAllowed('contact-master', 'edit');
+  const canDelete = useActionAllowed('contact-master', 'delete');
   const [contacts, setContacts] = useState([
     { id: 1, name: 'Emergency Control Room', phone: '+971 2 611 1111', email: 'emergency.hq@cmcholding.local', department: 'Emergency Medicine', designation: 'HQ Dispatcher', status: 'Active' },
     { id: 2, name: 'Quality Assurance Hotline', phone: '+971 2 611 2233', email: 'quality.support@cmcholding.local', department: 'Quality & Compliance', designation: 'QA Lead Auditor', status: 'Active' },
@@ -94,6 +98,7 @@ const ContactInformationMaster = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (isEditing ? !canEdit : !canAdd) return;
     if (isEditing) {
       setContacts(prev => prev.map(c => c.id === currentContact.id ? { ...c, ...formData } : c));
     } else {
@@ -134,7 +139,7 @@ const ContactInformationMaster = () => {
           </div>
 
           <button 
-            onClick={handleAddClick}
+            disabled={!canAdd} onClick={handleAddClick}
             className="flex items-center justify-between gap-4 px-6 py-4 bg-primary hover:bg-primary text-white rounded-md font-semibold transition-all shadow-lg active:scale-95 group text-sm"
           >
              <div className="flex items-center gap-3">
@@ -229,13 +234,13 @@ const ContactInformationMaster = () => {
                     <td className="px-6 py-4 text-right pr-8">
                        <div className="flex items-center justify-end gap-2.5">
                           <button 
-                            onClick={() => handleEditClick(contact)}
+                            disabled={!canEdit} onClick={() => canEdit && handleEditClick(contact)}
                             className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-600 flex items-center justify-center hover:border-slate-800 hover:text-slate-800 transition-all duration-300 active:scale-95 shadow-sm"
                           >
                              <FileEdit className="w-4 h-4" />
                           </button>
                           <button 
-                            onClick={() => handleDeleteClick(contact.id)}
+                            disabled={!canDelete} onClick={() => canDelete && handleDeleteClick(contact.id)}
                             className="w-9 h-9 rounded-md border border-slate-200 bg-white text-rose-500 flex items-center justify-center hover:bg-rose-50 hover:border-rose-200 transition-all duration-300 active:scale-95 shadow-sm"
                           >
                              <Trash2 className="w-4 h-4" />

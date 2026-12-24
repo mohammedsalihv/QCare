@@ -118,7 +118,9 @@ const demoData = {
   }
 };
 
+import { useActionAllowed } from '../hooks/useModuleVisibility';
 const ReportGenerator = () => {
+  const canDownload = useActionAllowed('report-generator', 'download');
   const [selectedReport, setSelectedReport] = useState('');
   const [dateFrom, setDateFrom] = useState('2026-01-01');
   const [dateTo, setDateTo] = useState('2026-06-06');
@@ -156,7 +158,7 @@ const ReportGenerator = () => {
             </div>
             <h1 className="text-2xl font-semibold tracking-tight">Report Generator</h1>
           </div>
-          {generatedReport && (
+          {generatedReport && canDownload && (
             <div className="flex gap-3">
               <button onClick={handlePrint}
                 className="flex items-center gap-2 px-5 py-3 border border-slate-200 bg-white text-slate-700 hover:border-slate-900 rounded-xl text-[13px] font-semibold normal-case tracking-normal transition-all active:scale-95 shadow-sm">
