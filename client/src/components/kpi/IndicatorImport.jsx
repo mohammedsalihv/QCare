@@ -9,7 +9,9 @@ const blankRule = { aggregationMode: 'rows', numeratorColumn: '', denominatorCol
 const list = value => value.split(',');
 const unit = multiplier => Number(multiplier) === 1 ? ' days' : Number(multiplier) === 100 ? '%' : ` per ${multiplier}`;
 
+import { useActionAllowed } from '../../hooks/useModuleVisibility';
 export default function IndicatorImport({ definition, period, year, canManage, onSaved, onBusyChange }) {
+  const canDownload = useActionAllowed('kpi', 'download');
   const preset = definition.waitingTimePreset;
   const [rule, setRule] = useState(() => ({ ...blankRule, ...definition.importRule }));
   const [file, setFile] = useState(null);
@@ -52,6 +54,7 @@ export default function IndicatorImport({ definition, period, year, canManage, o
     finally { setWorking(false); }
   };
   const template = () => {
+    if (!canDownload) return;
     const fields = ['idColumn', 'dateColumn', 'eligibilityColumn', ...(definition.importRule.aggregationMode === 'totals' ? ['numeratorColumn', 'denominatorColumn'] : ['outcomeColumn']), 'reasonColumn', 'riskColumn'];
     const headers = preset ? preset.columns : [...new Set(fields.map(key => definition.importRule[key]).filter(Boolean))];
     const csv = headers.map(header => `"${header.replaceAll('"', '""')}"`).join(',') + '\r\n';

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { moduleFor, modules } = require('./requestAudit');
 const { ROLES, normalizeRole } = require('./roles');
+const capabilities = require('./moduleActions.json');
 
 const Visibility = mongoose.model('ModuleVisibility', new mongoose.Schema({
   _id: String,
@@ -10,14 +11,49 @@ const Visibility = mongoose.model('ModuleVisibility', new mongoose.Schema({
   updatedBy: mongoose.Schema.Types.ObjectId,
 }, { timestamps: true }));
 
-const pages = new Set([...modules.map(m => m.pages[0]).filter(Boolean), 'audit-log', 'mail-log']);
+const pages = new Set([...modules.map(m => m.pages[0]).filter(Boolean), 'audit-log', 'mail-log', 'oppe']);
 function validRules(rules) {
-  return Array.isArray(rules) && rules.length <= 500 && rules.every(rule => {
+  return Array.isArray(rules) && rules.length <= 1500 && rules.every(rule => {
     if (typeof rule !== 'string') return false;
-    const [role, page] = rule.split(':');
+    const [role, page, action] = rule.split(':');
+    if (action !== undefined && action !== 'view' && !Object.hasOwn(capabilities[page] || {}, action)) return false;
     return role !== 'SuperAdmin' && ROLES.includes(role) && pages.has(page) &&
-      page !== 'user-assignment' && rule === role + ':' + page;
+      page !== 'user-assignment' && rule === role + ':' + page + (action ? ':' + action : '');
   });
+}
+
+// Workflow commands share endpoints. Decisions must not inherit ordinary edit rights.
+function requiredActions(page, req) {
+  const path = req.originalUrl.split('?')[0].toLowerCase().replace(/\/+$/, '');
+  const { method, body = {} } = req;
+  if (['GET', 'HEAD'].includes(method)) {
+    if (page === 'documents' && !path.endsWith('/report/download') && req.query?.download !== 'true') return ['view'];
+    if (page === 'clinical-privileges' && path.includes('/documents/')) return ['download'];
+    return /\/(export|download|attachments|evidence|certificate|pdf)(\/|$)|\.pdf$/.test(path)
+      ? ['download'] : ['view'];
+  }
+  if (method === 'DELETE') return ['delete'];
+  if (page === 'settings') return ['edit'];
+  if (page === 'incidents' && (method === 'PATCH' || path.endsWith('/workflow'))) {
+    if (['accept','approvePlan','reject','close','return','duplicate'].includes(body?.command)) return ['approve'];
+    return ['edit'];
+  }
+  if (page === 'documents' && path.endsWith('/actions')) {
+    return ['approve','return','publish'].includes(body?.command) ? ['approve'] : ['edit'];
+  }
+  const status = body?.status ?? body?.$set?.status;
+  if (page === 'risks' && (['closed','accepted'].includes(status) || body?.reviews || body?.closedBy)) {
+    return [method === 'POST' ? 'add' : 'edit', 'approve'];
+  }
+  if (['change-management','supplier'].includes(page) && ['Approved','Rejected','Blacklisted'].includes(status)) {
+    if (method === 'POST') return ['add','approve'];
+    return Object.keys(body).some(k => !['status','rejectionReason','remarks'].includes(k)) ? ['edit','approve'] : ['approve'];
+  }
+  if (/\/(schedule-approval|review|approve|validate|verify|endorse|close)$/.test(path)) return ['approve'];
+  if (path.endsWith('/preview')) return ['view'];
+  if (method !== 'POST' || /\/(renew|certificate|acknowledge|delegate|reading|respond|helpful|feedback|submit)$/.test(path)) return ['edit'];
+  if (page === 'incidents' && path.endsWith('/evidence')) return ['edit'];
+  return ['add'];
 }
 
 function apiPage(path, method) {
@@ -27,22 +63,28 @@ function apiPage(path, method) {
   if (['GET', 'HEAD'].includes(method) && /^\/api\/(departments|specialties|locations|designations)$/.test(url)) return;
   if (url === '/api/settings/mail-logs') return 'mail-log';
   if (url === '/api/settings/audit-logs' || url.startsWith('/api/audit-events')) return 'audit-log';
-  return moduleFor(url)?.pages[0];
+  const slug = moduleFor(url)?.pages[0];
+  return slug === 'ooppe' ? 'oppe' : slug;
 }
 
 async function checkAccess(req, res, next) {
   const role = normalizeRole(req.user.role);
   if (role === 'SuperAdmin') return next();
-  const page = apiPage(req.originalUrl || '', req.method);
-  if (!page || !pages.has(page)) return next();
+  const url = req.originalUrl || '';
+  const page = apiPage(url, req.method);
+  const lookup = !page && /^\/api\/(departments|locations|specialties|designations)\/?($|\?)/i.test(url);
+  const target = lookup ? apiPage(url, 'POST') : page;
+  if (!target || !pages.has(target)) return next();
   try {
     const saved = await Visibility.findById('workspace', 'denied').lean();
     const blocked = slug => saved?.denied?.includes(role + ':' + slug);
-    if (blocked(page)) return res.status(403).json({ message: 'Module access is disabled for your role.' });
-    req.moduleBlocked = blocked;
+    if (!lookup && blocked(page)) return res.status(403).json({ message: 'Module access is disabled for your role.' });
+    const denied = requiredActions(target, req).find(action => blocked(target + ':' + action));
+    if (denied) return res.status(403).json({ message: 'Your role does not have ' + denied + ' permission for this module.' });
+    req.moduleBlocked = slug => blocked(slug) || blocked(slug + ':view');
   } catch {
     return res.status(503).json({ message: 'Unable to verify module access.' });
   }
   next();
 }
-module.exports = { Visibility, validRules, checkAccess, apiPage };
+module.exports = { Visibility, validRules, checkAccess, apiPage, requiredActions };
