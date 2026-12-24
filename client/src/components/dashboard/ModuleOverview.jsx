@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { ChartNoAxesCombined } from 'lucide-react';
-import { availableWorkspaces, isComingSoon } from '../../utils/workspaces';
+import { useWorkspaces } from '../../hooks/useModuleVisibility';
 
 const groups = [
   ['Measure & improve', [
@@ -17,7 +17,7 @@ const groups = [
 const colors = ['#0f9b8e', '#8b7be8', '#eeac56', '#ed7b8b'];
 export default function ModuleOverview({ overview, loading, role }) {
   const counts = overview?.counts || {};
-  const allowed = new Set(availableWorkspaces(role).flatMap(group => group.links.map(([, slug]) => slug)).filter(slug => !isComingSoon(slug)));
+  const allowed = new Set(useWorkspaces(role).flatMap(group => group.links.map(([, slug]) => slug)));
   const activity = groups.flatMap(([, entries]) => entries).map(([key, name]) => ({ name, count: counts[key] })).filter(row => row.count > 0).sort((a, b) => b.count - a.count).slice(0, 10);
   const structure = [['departments', 'Departments'], ['specialties', 'Specialties'], ['locations', 'Locations'], ['designations', 'Designations']].filter(([key]) => counts[key] != null).map(([key, name]) => ({ name, count: counts[key] }));
   const empty = available => <div className="qd-empty"><ChartNoAxesCombined size={28} /><strong>{loading ? 'Loading module totals' : available ? 'No records yet' : 'Data unavailable'}</strong><span>{loading ? 'Fetching recorded activity.' : available ? 'Totals will grow as records are added.' : 'Refresh to reconnect this source.'}</span></div>;

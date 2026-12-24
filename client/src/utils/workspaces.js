@@ -14,11 +14,10 @@ export const workspaces = [
 ];
 export const workspacePath = (slug) => `/dashboard/${slug}`;
 // Menu availability only. Existing routes and permissions remain independent.
-const comingSoon = new Set([
+export const defaultHidden = [
   'deviations', 'experience', 'risks', 'ipc', 'meds', 'cp', 'supplier', 'equipment',
   'mall-credential', 'user-assignment', 'password-management', 'mail-log',
-]);
-export const isComingSoon = slug => comingSoon.has(slug);
+];
 const searchAliases = {
   'audit-log': 'activity history system logs',
   kpi: 'kpi key performance indicator numerator denominator rate data submission',
@@ -34,4 +33,6 @@ export const matchesToolSearch = (query, label, slug, group = '') => {
   const text = normalizeToolSearch(`${label} ${slug} ${group} ${searchAliases[slug] || ''}`);
   return words.length > 0 && words.every(word => text.includes(word));
 };
-export const availableWorkspaces = (role) => workspaces.filter(group => !group.admin || ['admin', 'superadmin'].includes(role?.toLowerCase()));
+export const availableWorkspaces = (role, hidden = defaultHidden) => workspaces
+  .filter(group => !group.admin || ['admin', 'superadmin'].includes(role?.replace(/\s/g, '').toLowerCase()))
+  .map(group => ({ ...group, links: group.links.filter(([, slug]) => slug === 'settings' || !hidden.includes(slug)) }));
