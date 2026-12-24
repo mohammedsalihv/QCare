@@ -1,8 +1,8 @@
 import Permit from '../components/Permit';
 import { StatusBadge, RiskBadge, DeadlineIndicator } from '../components/Indicators';
 import Table from '../components/Table';
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import { ClipboardList, Download, ArrowUpRight, FileChartColumn } from 'lucide-react';
 import ListToolbar from '../components/ListToolbar';
@@ -27,12 +27,23 @@ const views = {
   reports: ['Reports & downloads', 'Filter the register below, then download a summary or the matching records.']
 };
 export default function IncidentRegister({ view = '' }) {
-  const [query, setQuery] = useState({ search: '', status: '', sortBy: 'createdAt', direction: 'desc', limit: 10, page: 1, scope: view === 'mine' ? 'mine' : '', overdue: view === 'overdue' ? 'yes' : '', queue: ['acceptance', 'investigations', 'actions', 'approvals'].includes(view) ? view : '' });
+  const [params, setParams] = useSearchParams();
+  const status = statuses.includes(params.get('status')) ? params.get('status') : '';
+  const [filters, setQuery] = useState({ search: '', sortBy: 'createdAt', direction: 'desc', limit: 10, page: 1, scope: view === 'mine' ? 'mine' : '', overdue: view === 'overdue' ? 'yes' : '', queue: ['acceptance', 'investigations', 'actions', 'approvals'].includes(view) ? view : '' });
+  const query = useMemo(() => ({ ...filters, status }), [filters, status]);
   const [result, setResult] = useState({ rows: [], total: 0 });
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [exporting, setExporting] = useState(false);
   const [revision, setRevision] = useState(0);
   const { showNotification } = useNotification();
-  const change = patch => setQuery(current => ({ ...current, ...patch, page: 1 }));
+  const change = ({ status: nextStatus, ...patch }) => {
+    if (nextStatus !== undefined) {
+      const next = new URLSearchParams(params);
+      if (nextStatus) next.set('status', nextStatus);
+      else next.delete('status');
+      setParams(next, { replace: true });
+    }
+    setQuery(current => ({ ...current, ...patch, page: 1 }));
+  };
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -54,7 +65,9 @@ export default function IncidentRegister({ view = '' }) {
     <details className="iw-status-guide"><summary>Understand every status <span>Review → Investigate → Take action → Verify → Close</span></summary><div className="iw-status-grid">{statuses.map(status => { const info = statusInfo(status); return <article key={status}><button onClick={() => change({ status })}><StatusBadge value={info.label}>{info.label}</StatusBadge></button><strong>{info.stage}</strong><p>{info.meaning}</p><small>{info.next}</small></article>; })}</div></details>
     {view === 'reports' && <section className="iw-report-options" aria-label="Available reports"><article><FileChartColumn size={22}/><h2>Management summary</h2><p>PDF showing filtered totals by status, risk and category, including overdue work.</p><Permit action="summary"><button className="iw-secondary" disabled={exporting} onClick={() => download(true)}>Download summary PDF</button></Permit></article><article><Download size={22}/><h2>Incident register</h2><p>Download all matching records as CSV for spreadsheets, up to 5,000 records.</p><Permit action="export"><button className="iw-secondary" disabled={exporting} onClick={() => download()}>Download register CSV</button></Permit></article><article><ClipboardList size={22}/><h2>Individual incident</h2><p>Use the PDF button on any incident below, or open it and select Download PDF for its investigation, actions, approvals and history.</p><a href="#incident-register-table">Choose an incident below</a></article></section>}
     <section className="iw-card">
-      <div className="iw-register-heading"><div><h2>Incident register</h2><p>{loading ? 'Updating records…' : error ? 'Records unavailable' : result.total + ' matching incident' + (result.total === 1 ? '' : 's')} · Select a title to review the full report</p></div></div>
+      <div className="iw-register-heading"><div><h2>Incident register{status && ' · ' + (status === 'Pending' ? 'Pending (awaiting triage)' : statusInfo(status).label)}</h2><p>{loading ? 'Updating records…' : error ? 'Records unavailable' : result.total + ' matching incident' + (result.total === 1 ? '' : 's')} · Select a title to review the full report</p></div>
+        {status && <button type="button" className="iw-secondary" onClick={() => change({ status: '' })}>Clear status</button>}
+      </div>
       <ListToolbar list={{ query, change }} searchLabel="Search incident ID, title, branch or department"
         statuses={statuses.map(value => ({ value, label: statusInfo(value).label }))}
         extraFilters={[{ key: 'category', label: 'Filter by incident type', allLabel: 'All types', options: ['Clinical', 'Safety', 'Administrative', 'Technical', 'Other'] }, { key: 'riskLevel', label: 'Filter by risk', allLabel: 'All risks', options: ['Low', 'Medium', 'High', 'Critical'] }]}

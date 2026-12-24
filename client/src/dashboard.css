@@ -166,6 +166,12 @@
 .qd-banner-incidents .qd-hero-tag { color: #ffdcc2; }
 .qd-banner-incidents .qd-hero-tag > span { background: #ffb075; }
 .qd-banner-incidents h2 strong { display: block; font-size: 1.55em; line-height: 1.05; color: #ffdfbb; }
+.qd-banner-incidents a { color: inherit; text-decoration: none; }
+.qd-banner-incidents h2 a { display: inline-block; border-radius: 6px; }
+.qd-banner-incidents h2 a:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: 4px; }
+.qd-incident-grid > div { position: relative; }
+.qd-incident-grid a::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+.qd-incident-grid a:is(:hover, :focus-visible)::after { background: #ffffff12; outline: 2px solid currentColor; }
 .qd-incident-grid {
   width: 100%; max-width: 460px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px; margin: 0; font-variant-numeric: tabular-nums;
