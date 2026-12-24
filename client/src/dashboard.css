@@ -111,3 +111,45 @@
 .qd-module-groups dd { font-size: 17px; font-weight: 700; color: #25334b; }
 @media (max-width: 1000px) { .qd-module-groups { grid-template-columns: 1fr; } }
 @media (max-width: 650px) { .qd-organization-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .qd-organization-metrics .qd-metric { padding: 17px; } .qd-organization-metrics .qd-metric-top { margin-bottom: 14px; } .qd-organization-metrics .qd-metric > strong { font-size: 30px; } .qd-section-heading h2 { font-size: 19px; } }
+
+/* Overlap slides so the longest copy sets a stable height, including on phones. */
+.qd-banner { position: relative; overflow: hidden; border-radius: 24px; background: #142e3b; color: white; }
+.qd-banner-stack { display: grid; }
+.qd-banner .qd-hero { grid-area: 1 / 1; border-radius: 0; padding-bottom: 80px; min-width: 0; transition: opacity .55s ease; }
+.qd-banner .qd-hero[aria-hidden="true"] { opacity: 0; pointer-events: none; user-select: none; }
+.qd-banner .qd-hero-copy { min-width: 0; overflow-wrap: anywhere; transition: transform .55s ease; }
+.qd-banner [aria-hidden="true"] > .qd-hero-copy { transform: translateX(20px); }
+.qd-banner .qd-hero-tag { text-transform: uppercase; }
+.qd-banner .qd-hero-copy > p, .qd-banner .qd-hero-score > small { color: #e1ebf7; }
+.qd-banner-audit { background: radial-gradient(ellipse at 85% 10%, #286b9b, transparent 55%), linear-gradient(115deg, #112844, #163568); }
+.qd-banner-audit::before { content: ''; position: absolute; inset: 0; background: radial-gradient(#ffffff30 1px, transparent 1px) 0 0/17px 17px; mask-image: linear-gradient(90deg, transparent 40%, black); }
+.qd-banner-audit .qd-hero-tag { color: #bfe6ff; }
+.qd-banner-audit .qd-hero-tag > span { background: #91d6ff; }
+.qd-audit-sheet { width: min(100%, 228px); border: 1px solid #ffffff40; border-radius: 18px; background: #183964e6; box-shadow: 7px -7px #a9dbff33, 14px -14px #a9dbff17; padding: 18px; font-size: 13px; }
+.qd-audit-sheet > b, .qd-audit-sheet > span { display: flex; align-items: center; gap: 8px; }
+.qd-audit-sheet > span { justify-content: space-between; border-top: 1px solid #ffffff26; padding: 7px 0; }
+.qd-audit-sheet > span:last-child b { color: #ffda98; }
+.qd-audit-sheet > strong, .qd-banner-training .qd-hero-score > strong { display: block; font-size: clamp(32px, 4vw, 46px); line-height: 1.4; letter-spacing: -.04em; }
+.qd-banner-training { background: radial-gradient(ellipse at 80% 0%, #6953a8, transparent 60%), linear-gradient(120deg, #211f45, #3b3274); }
+.qd-banner-training::before { content: ''; position: absolute; inset: 0; background: repeating-radial-gradient(ellipse at 105% 120%, transparent 0 25px, #ffffff0d 26px 27px); }
+.qd-banner-training .qd-hero-tag, .qd-banner-training .qd-hero-score svg { color: #e6dcff; }
+.qd-banner-training .qd-hero-tag > span, .qd-training-bar span { background: #d9bbff; }
+.qd-training-bar { width: 85%; max-width: 220px; margin: 8px 0; height: 9px; border-radius: 12px; background: #ffffff29; overflow: hidden; }
+.qd-training-bar span { display: block; height: 100%; border-radius: inherit; }
+.qd-banner-footer { position: absolute; inset: auto 4% 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.qd-banner-footer .qd-hero-meta { margin: 0; color: #e1ebf7; }
+.qd-banner-controls { display: flex; align-items: center; padding: 2px; border: 1px solid #ffffff38; background: #06193152; border-radius: 32px; }
+.qd-banner-controls button { display: grid; place-items: center; border-radius: 50%; width: 34px; height: 34px; background: transparent; color: white; border: 0; padding: 0; cursor: pointer; }
+.qd-banner-controls button:hover { background: #ffffff25; }
+.qd-banner-controls button:focus-visible { outline: 2px solid white; }
+.qd-banner-controls button[aria-current] { width: 26px; }
+.qd-banner-controls button span { height: 6px; width: 6px; border-radius: 6px; background: #ffffff82; }
+.qd-banner-controls button[aria-current="true"] span { width: 21px; background: white; }
+@media (max-width: 700px) {
+  .qd-banner .qd-hero { padding-bottom: 16px; }
+  .qd-banner-footer { position: relative; inset: auto; flex-direction: column-reverse; padding: 0 16px 18px; }
+  .qd-banner-footer .qd-hero-meta { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .qd-banner .qd-hero, .qd-banner .qd-hero-copy { transition: none; }
+}
