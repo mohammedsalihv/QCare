@@ -13,7 +13,7 @@ const schema = new Schema({
   review: String, reviewedAt: Date, decision: String, approvedAt: Date,
   returns: [{ review: String, reason: String, at: Date }],
   action: String, due: String, completion: String, completedAt: Date,
-  history: [{ actor: account, command: String, at: { type: Date, default: Date.now } }]
+  history: [{ actor: account, simulatedAs: account, command: String, at: { type: Date, default: Date.now } }]
 }, { timestamps: true, optimisticConcurrency: true });
 
 module.exports = mongoose.model('OppeSample', schema);

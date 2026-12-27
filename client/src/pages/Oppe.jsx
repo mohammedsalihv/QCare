@@ -30,7 +30,11 @@ function Guide() {
   </details>;
 }
 
-function Person({ label, value, change }) {
+function Person({ label, value, change, testers }) {
+  if (testers) return <label>{label}<Select required aria-label={label} value={value || ''} onChange={e => change(e.target.value)}>
+    <option value="">Select a test account</option>
+    {testers.map(user => <option key={user._id} value={user._id}>{user.employeeName} · {user.label}</option>)}
+  </Select></label>;
   return <label>{label}<UserSelect aria-label={label} required value={value || ''} onChange={e => change(e.target.value)} /></label>;
 }
 
@@ -90,16 +94,16 @@ function Entry({ indicators, save, busy, cancel }) {
   </form>;
 }
 
-function WorkflowForm({ row, actor, save, busy, sample = false }) {
+function WorkflowForm({ row, actor, save, busy, sample = false, allowed, testers }) {
   const [follow, toggle] = useState(false);
   const [owner, assign] = useState('');
   const review = useActionAllowed('oppe', 'review');
   const complete = useActionAllowed('oppe', 'complete');
   const approve = useActionAllowed('oppe', 'approve');
   const sendBack = useActionAllowed('oppe', 'return');
-  const command = review && row.status === 'HOD review' && row.reviewer?._id === actor ? 'review'
-    : approve && row.status === 'Pending approval' && row.approver?._id === actor ? 'approve'
-    : complete && row.status === 'Action open' && row.owner?._id === actor ? 'complete' : '';
+  const command = (allowed?.review ?? review) && row.status === 'HOD review' && row.reviewer?._id === actor ? 'review'
+    : (allowed?.approve ?? approve) && row.status === 'Pending approval' && row.approver?._id === actor ? 'approve'
+    : (allowed?.complete ?? complete) && row.status === 'Action open' && row.owner?._id === actor ? 'complete' : '';
   const submit = e => {
     e.preventDefault();
     const values = Object.fromEntries(new FormData(e.currentTarget));
@@ -112,13 +116,13 @@ function WorkflowForm({ row, actor, save, busy, sample = false }) {
       {command === 'approve' && <label className="op-check"><input type="checkbox" checked={follow} onChange={e => toggle(e.target.checked)} /> Assign a follow-up action</label>}
       {follow && <div className="op-grid">
         <label>Action<input name="action" required maxLength={2000} /></label>
-        <Person label="Action owner" value={owner} change={assign} />
+        <Person label="Action owner" value={owner} change={assign} testers={testers} />
         <label>Due date<input name="due" required type="date" /></label>
       </div>}
       {command === 'approve' && !sample && <ApprovalSignaturePreview />}
       <div className="op-line">
         <button className="op-primary" disabled={command === 'approve' && row.insufficientData && !follow}>{{ review: 'Submit for approval', approve: 'Approve evaluation', complete: 'Complete action' }[command]}</button>
-        {command === 'approve' && sendBack && !follow && <button value="return">Return to HOD with comments</button>}
+        {command === 'approve' && (allowed?.return ?? sendBack) && !follow && <button value="return">Return to HOD with comments</button>}
       </div>
     </fieldset></form>;
 }
@@ -143,7 +147,7 @@ function Details({ row, children }) {
   </div>;
 }
 
-function SampleAssignment({ row, save, busy }) {
+function SampleAssignment({ row, save, busy, testers }) {
   const [reviewer, review] = useState(row.reviewer?._id || '');
   const [approver, approve] = useState(row.approver?._id || '');
   const [owner, assign] = useState(row.owner?._id || '');
@@ -160,11 +164,11 @@ function SampleAssignment({ row, save, busy }) {
     <form onSubmit={submit}><fieldset disabled={busy}>
       {entry && <label>Actual % · {row.count} ÷ 20 × 100
         <input name="value" type="number" required min="0" max="100" step="any" /></label>}
-      {action ? <Person label="Action owner" value={owner} change={assign} /> : <>
+      {action ? <Person label="Action owner" value={owner} change={assign} testers={testers} /> : <>
         <p>Use different accounts for the HOD and approver. The assigning manager cannot approve.</p>
         <div className="op-grid">
-          {(entry || row.status === 'HOD review' || !row.reviewer) && <Person label="Head of department" value={reviewer} change={review} />}
-          <Person label="Approver" value={approver} change={approve} />
+          {(entry || row.status === 'HOD review' || !row.reviewer) && <Person label="Head of department" value={reviewer} change={review} testers={testers} />}
+          <Person label="Approver" value={approver} change={approve} testers={testers} />
         </div></>}
       <button className="op-primary">{entry ? 'Submit for HOD review' : 'Save assignments'}</button>
     </fieldset></form>
@@ -183,20 +187,31 @@ export default function Oppe() {
   const [query, search] = useState('');
   const [stage, filter] = useState(stages[0]);
   const [includeSamples, include] = useState(true);
+  const [testAs, setTestAs] = useState('');
   const samples = data?.samples || [];
+  const testers = testAs ? data?.testers : undefined;
+  const selected = testers?.find(user => user._id === testAs);
+  function switchAccount(value) {
+    setData(null); setTestAs(value); include(true); filter(stages[0]); search(''); show(''); setError('');
+  }
   const [notice, show] = useState('');
   const [revision, reload] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    axios.get(api, { ...getAuthConfig(), signal: controller.signal }).then(res => setData(res.data))
+    axios.get(api, { ...getAuthConfig(), params: testAs ? { testAs } : {}, signal: controller.signal }).then(res => {
+      if (controller.signal.aborted) return;
+      if (testAs && (res.data.actor !== testAs || !res.data.allowed)) throw Error('Invalid sample view');
+      setData(res.data);
+    })
       .catch(err => { if (!controller.signal.aborted) setError(err.response?.data?.message || 'Unable to load evaluations.'); });
     return () => controller.abort();
-  }, [revision]);
+  }, [revision, testAs]);
   const refresh = () => { setError(''); setData(null); reload(n => n + 1); };
   async function save(payload, id, sample) {
     setBusy(true); setError(''); show('');
     try {
-      if (sample) await axios.patch(api + '/samples/' + sample._id, { ...payload, version: sample.__v }, getAuthConfig());
+      if (testAs && !sample) throw Error('Sample mode only');
+      if (sample) await axios.patch(api + '/samples/' + sample._id, { ...payload, version: sample.__v, testAs: testAs || undefined }, getAuthConfig());
       else if (id) await axios.patch(api + '/' + id, payload, getAuthConfig());
       else await axios.post(api, payload, getAuthConfig());
       create(false); filter(stages[0]); search('');
@@ -215,17 +230,30 @@ export default function Oppe() {
         {data?.canCreate && <button className="op-primary" onClick={() => { create(true); setError(''); show(''); }}><Plus size={17}/> New evaluation</button>}
       </div>}
     </header>
+    {!creating && (testAs || data?.testers?.length > 0) && <div className="op-line op-switch" data-testing={!!testAs}>
+      {data?.testers && <label>Test as · OPPE samples only
+        <Select aria-label="Test as" value={testAs} disabled={busy} onChange={event => switchAccount(event.target.value)}>
+          <option value="">My Super Admin view</option>
+          {data.testers.map(user => <option key={user._id} value={user._id}>{user.label} · {user.employeeName} ({user.employeeId})</option>)}
+        </Select>
+      </label>}
+      {testAs && <>
+        <div><strong>{selected ? 'Testing as ' + selected.employeeName : 'Sample mode'}</strong>
+          <p>Only shared samples are visible. Your admin account is recorded for each action.</p></div>
+        <button disabled={busy} onClick={() => switchAccount('')}>Exit test mode</button>
+      </>}
+    </div>}
     <Guide />
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {!data && !error && <p>Loading evaluations…</p>}
     {data && (creating ? <Entry indicators={data.indicators} save={save} busy={busy} cancel={() => { create(false); setError(''); }} /> : <>
-      <div className="op-line op-source">
+      {!testAs && <div className="op-line op-source">
         <label className="op-check"><input type="checkbox" checked={includeSamples} onChange={event => {
           include(event.target.checked); filter(stages[0]); search(''); show('');
         }} /> Include samples in register and counts</label>
         {includeSamples && <span>Submitted sample changes are saved for assigned accounts.</span>}
-      </div>
+      </div>}
       <div className="op-stages">{stages.map(s => <button key={s} aria-pressed={stage === s} onClick={() => filter(s)}>
         {s}<strong>{counts[s]}</strong></button>)}</div>
       <div className="op-card">
@@ -241,10 +269,11 @@ export default function Oppe() {
               <span>{row.department}</span><span>{row.period}</span><StatusBadge value={statusLabel(row)} /></summary>
             <Details row={row}>
               {sample ? <>
-                <p>Training only · Use fictional notes. No clinical signature is applied. Each user must sign in with their assigned account.</p>
-                {row.history?.map(item => <p key={item._id}>{actions[item.command]} · {staff(item.actor)} · {new Date(item.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} UAE</p>)}
-                {data.canCreate && !['Approved', 'Completed'].includes(row.status) && <SampleAssignment row={row} save={saveSample} busy={busy} />}
-                <WorkflowForm sample row={row} actor={data.actor} save={saveSample} busy={busy} />
+                <p>Training only · Use fictional notes. No clinical signature is applied.</p>
+                {row.history?.map(item => <p key={item._id}>{actions[item.command]} · {item.actor ? staff(item.actor) : 'Initial setup'}
+                  {item.simulatedAs && ' testing as ' + staff(item.simulatedAs)} · {new Date(item.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} UAE</p>)}
+                {(data.allowed?.assign ?? data.canCreate) && !['Approved', 'Completed'].includes(row.status) && <SampleAssignment row={row} save={saveSample} busy={busy} testers={testers} />}
+                <WorkflowForm sample row={row} actor={data.actor} save={saveSample} busy={busy} allowed={data.allowed} testers={testers} />
               </> : <WorkflowForm row={row} actor={data.actor} save={save} busy={busy} />}
             </Details>
           </details>;

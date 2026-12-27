@@ -44,6 +44,10 @@
 .oppe .op-stages button:hover, .oppe summary:hover { box-shadow: inset 0 -2px #159f8c; }
 .op-tag { display: inline-block; margin-left: 8px; background: #fff2cc; color: #804800; padding: 2px 7px; border-radius: 6px; }
 .op-source input { accent-color: #096c65; }
+.op-switch { background: white; border: 1px solid #dce5eb; border-radius: 12px; padding: 14px 18px; }
+.op-switch label { width: min(100%, 390px); }
+.op-switch[data-testing=true] { background: #fff8e7; border-color: #e1bc72; color: #75450b; }
+.op-switch p { margin: 4px 0 0; }
 .op-practice { padding: 16px; background: white; border-radius: 12px; margin-bottom: 14px; }
 .op-practice label { margin-top: 12px; }
 .op-practice input[type=number] { max-width: 300px; }
