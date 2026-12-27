@@ -33,6 +33,12 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
     visibility = filter;
     return { sort() { return this; }, populate() { return this; }, lean: () => [] };
   });
+  const Sample = require('../models/OppeSample');
+  let sampleFilter;
+  t.mock.method(Sample, 'find', filter => {
+    sampleFilter = filter;
+    return { sort() { return this; }, populate() { return this; }, lean: () => [] };
+  });
   const app = express();
   const { Visibility } = require('../utils/moduleAccess');
   let denied = [];
@@ -51,6 +57,7 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   }
   assert.equal(await request(other, undefined, 'GET'), 200);
   assert.deepEqual(visibility.$or, [{ reviewer: other }, { approver: other }, { owner: other }]);
+  assert.deepEqual(sampleFilter, visibility);
   const body = { clinician, reviewer, approver, period: '2026-Q3', results: [{ indicator, value: 0, target: 42 }], status: 'Approved' };
   Object.assign(body, { scope: 'Clinic • Procedure', evidence: 'Peer feedback and 10 charts' });
   assert.equal(await request(other, body), 403);
@@ -98,4 +105,51 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   assert.equal(await step(reviewer, 'review'), 200);
   assert.equal(await step(approver, 'approve'), 400);
   assert.equal(await step(approver, 'approve', { action: 'Review further cases', owner, due: '2027-02-20' }), 200);
+
+  // Read a fresh document for each account, as on separate devices.
+  const { sampleEvaluations } = require('../utils/oppeSamples');
+  let saved = new Sample({ ...sampleEvaluations()[0], __v: 0 }).toObject();
+  t.mock.method(User, 'findOne', filter => query({ _id: filter._id, role: 'user' }));
+  t.mock.method(Sample, 'findOne', filter => {
+    if (!Object.entries(filter).every(([key, value]) => String(saved[key]) === value)) return null;
+    const doc = Sample.hydrate(saved);
+    t.mock.method(doc, 'save', async () => {
+      await doc.validate();
+      doc.__v++;
+      saved = doc.toObject();
+    });
+    return doc;
+  });
+  async function practice(actor, command, extra = {}) {
+    const token = jwt.sign({ id: actor }, process.env.JWT_SECRET || 'default_secret');
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/oppe/samples/' + saved._id;
+    const res = await fetch(url, { method: 'PATCH', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: JSON.stringify({ command, version: saved.__v, note: 'Practice', ...extra }) });
+    await res.text();
+    return res.status;
+  }
+  const accounts = { reviewer, approver, value: 90 };
+  assert.equal(await practice(other, 'submit', accounts), 403);
+  assert.equal(await practice(manager, 'submit', { ...accounts, approver: reviewer }), 400);
+  denied = ['user:oppe:approve'];
+  assert.equal(await practice(manager, 'submit', accounts), 400);
+  denied = [];
+  assert.equal(await practice(manager, 'submit', accounts), 200);
+  assert.equal(saved.results[0].value, 90);
+  assert.equal(await practice(other, 'review'), 403);
+  assert.equal(await practice(reviewer, 'review', { version: 0 }), 409);
+  assert.equal(await practice(reviewer, 'review'), 200);
+  assert.equal(await practice(approver, 'return'), 200);
+  assert.equal(await practice(reviewer, 'review'), 200);
+  assert.equal(await practice(approver, 'approve', { action: 'Check', owner, due: '2027-02-20' }), 200);
+  assert.equal(await practice(other, 'complete'), 403);
+  assert.equal(await practice(owner, 'complete'), 200);
+  assert.equal(saved.status, 'Completed');
+  assert.equal(saved.history.length, 6);
+  assert.equal(String(saved.history[5].actor), owner);
+  assert.equal(saved.approvalSignatures, undefined);
+  assert.equal(row.status, 'Action open');
+  saved = new Sample({ ...sampleEvaluations()[3], __v: 0 }).toObject();
+  assert.equal(await practice(manager, 'assign', { owner }), 200);
+  assert.equal(await practice(owner, 'complete'), 200);
 });

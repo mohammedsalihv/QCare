@@ -25,7 +25,9 @@
 .op-result span { padding-bottom: 10px; }
 .oppe summary { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr; align-items: center; gap: 12px; border-top: 1px solid #e0e8ec; padding: 17px 6px; cursor: pointer; overflow-wrap: anywhere; }
 .oppe summary strong:before { content: '▸ '; color: #08756e; }
-.oppe details[open] summary strong:before { content: '▾ '; }
+.oppe details[open] > summary strong:before { content: '▾ '; }
+.oppe .op-practice summary { display: block; border: 0; padding: 6px 0; color: #096c65; }
+.op-practice fieldset > button { margin-top: 12px; }
 .op-detail { background: #f5f9fa; border-radius: 10px; padding: 16px; margin-bottom: 12px; }
 .op-detail table { width: 100%; text-align: left; margin-bottom: 16px; overflow-wrap: anywhere; }
 .op-detail th, .op-detail td { padding: 10px; border-bottom: 1px solid #dbe5ea; }
