@@ -1,5 +1,9 @@
 const router = require('express').Router();
 const Evaluation = require('../models/OppeEvaluation');
+const Sample = require('../models/OppeSample');
+const { Visibility } = require('../utils/moduleAccess');
+const { effectiveRules } = require('../utils/modulePolicy');
+const { normalizeRole } = require('../utils/roles');
 const User = require('../models/users');
 const Indicator = require('../models/KPIIndicator');
 const { protect } = require('../middleware/authMiddleware');
@@ -21,7 +25,9 @@ router.get('/', async (req, res) => {
     .populate('clinician reviewer approver owner createdBy', 'employeeName employeeId').lean();
   const indicators = canCreate ? await Indicator.find().select(indicatorFields)
     .sort({ indicatorCode: 1, reportingYear: -1, reportingPeriod: -1 }).lean() : [];
-  res.set('Cache-Control', 'no-store').json({ actor, canCreate, rows, indicators });
+  const samples = await Sample.find(filter).sort({ code: 1 })
+    .populate('reviewer approver owner createdBy history.actor', 'employeeName employeeId').lean();
+  res.set('Cache-Control', 'no-store').json({ actor, canCreate, rows, indicators, samples });
 });
 
 router.post('/', async (req, res) => {
@@ -53,9 +59,58 @@ router.post('/', async (req, res) => {
   res.status(201).json({ _id: row._id });
 });
 
-router.patch('/:id', async (req, res) => {
+async function eligible(userId, actions) {
+  if (!id(userId)) return false;
+  const user = await User.findOne({ _id: userId, ...active }).select('role').lean();
+  if (!user) return false;
+  const policy = await Visibility.findById('workspace', 'denied exceptions.' + userId).lean();
+  const denied = new Set(effectiveRules(policy, user));
+  const key = normalizeRole(user.role) + ':oppe';
+  return !denied.has(key) && ['view', ...actions].every(action => !denied.has(key + ':' + action));
+}
+
+async function prepareSample(req, res, row) {
+  if (!manager(req.user) || req.moduleBlocked?.('kpi')) return fail(res, 'Quality manager or super admin access required.', 403);
+  const { command, reviewer, approver, owner, value } = req.body;
+  if (command === 'submit') {
+    if (row.status !== 'KPI data entry') return fail(res, 'KPI entry is already complete.', 409);
+    if (value !== row.count * 5) return fail(res, 'Enter the percentage from the sample audit.');
+    row.results[0].value = value;
+    row.createdBy = req.user._id;
+    row.status = 'HOD review';
+  } else if (!['HOD review', 'Pending approval', 'Action open'].includes(row.status)) {
+    return fail(res, 'No assignment is available at this stage.', 409);
+  }
+  if (row.status === 'Action open') {
+    if (!await eligible(owner, ['edit', 'complete'])) return fail(res, 'Choose an active owner with OPPE completion access.');
+    row.owner = owner;
+  } else {
+    if (row.status === 'HOD review' || !row.reviewer) {
+      if (!await eligible(reviewer, ['edit', 'review'])) return fail(res, 'Choose an active HOD with OPPE review access.');
+      row.reviewer = reviewer;
+    }
+    if ([row.reviewer, row.createdBy, req.user._id].some(user => String(user) === approver))
+      return fail(res, 'Choose an approver other than the HOD, submitter and assigning manager.');
+    if (!await eligible(approver, ['approve'])) return fail(res, 'Choose an active approver with OPPE approval access.');
+    row.approver = approver;
+  }
+  row.history.push({ actor: req.user._id, command });
+  await row.save();
+  res.json({ _id: row._id });
+}
+
+router.patch(['/samples/:id', '/:id'], async (req, res) => {
   if (!id(req.params.id)) return fail(res, 'Invalid record.');
   const { command, note, action, owner, due } = req.body || {};
+  const practice = req.path.toLowerCase().startsWith('/samples/');
+  const Model = practice ? Sample : Evaluation;
+  if (practice && ['submit', 'assign'].includes(command)) {
+    if (!manager(req.user)) return fail(res, 'Only Quality Managers and Super Admins can assign samples.', 403);
+    const sample = await Sample.findById(req.params.id);
+    if (!sample) return fail(res, 'Sample not found.', 404);
+    if (sample.__v !== req.body.version) return fail(res, 'Sample changed. Refresh to continue.', 409);
+    return prepareSample(req, res, sample);
+  }
   const steps = {
     review: ['reviewer', 'HOD review'],
     approve: ['approver', 'Pending approval'],
@@ -64,8 +119,9 @@ router.patch('/:id', async (req, res) => {
   };
   if (typeof command !== 'string' || !Object.hasOwn(steps, command)) return fail(res, 'Unknown step.');
   const [role, status] = steps[command];
-  const row = await Evaluation.findOne({ _id: req.params.id, [role]: req.user._id });
+  const row = await Model.findOne({ _id: req.params.id, [role]: req.user._id });
   if (!row) return fail(res, 'This step is not assigned to you.', 403);
+  if (practice && row.__v !== req.body.version) return fail(res, 'Sample changed. Refresh to continue.', 409);
   if (row.status !== status) return fail(res, 'This step is already closed or not yet available.', 409);
   if (!validNote(note)) return fail(res, 'Enter a note up to 2,000 characters.');
   if (command === 'review') {
@@ -82,10 +138,11 @@ router.patch('/:id', async (req, res) => {
       if (!validNote(action) || !id(owner) || typeof due !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(due)
         || !Number.isFinite(Date.parse(due)) || new Date(due).toISOString().slice(0, 10) !== due)
         return fail(res, 'Provide a follow-up action, owner and valid due date.');
-      if (!await User.exists({ _id: owner, ...active })) return fail(res, 'Select an active action owner.');
+      if (practice ? !await eligible(owner, ['edit', 'complete']) : !await User.exists({ _id: owner, ...active }))
+        return fail(res, 'Select an active action owner with completion access.');
       Object.assign(row, { action: action.trim(), owner, due });
     }
-    appendSignature(row, req.user, 'OPPE approval');
+    if (!practice) appendSignature(row, req.user, 'OPPE approval');
     row.decision = note.trim();
     row.approvedAt = new Date();
     row.status = row.action ? 'Action open' : 'Approved';
@@ -94,6 +151,7 @@ router.patch('/:id', async (req, res) => {
     row.completedAt = new Date();
     row.status = 'Completed';
   }
+  if (practice) row.history.push({ actor: req.user._id, command });
   await row.save();
   res.json({ _id: row._id });
 });

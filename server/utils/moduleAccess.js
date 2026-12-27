@@ -30,6 +30,7 @@ function requiredActions(page, req) {
       ? ['download'] : ['view'];
   }
   if (page === 'oppe' && path.startsWith('/api/oppe')) {
+    if (method === 'PATCH' && ['submit','assign'].includes(body?.command)) return ['view', 'add'];
     if (method === 'PATCH') return ['view', ['approve', 'return'].includes(body?.command) ? 'approve' : 'edit'];
     if (method === 'POST') return ['view', 'add'];
   }

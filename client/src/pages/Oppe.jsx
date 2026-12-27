@@ -9,8 +9,7 @@ import UserSelect from '../components/UserSelect';
 import { getAuthConfig } from '../utils/authConfig';
 import ApprovalSignatures, { ApprovalSignaturePreview } from '../components/ApprovalSignatures';
 import { useActionAllowed } from '../hooks/useModuleVisibility';
-import { advanceSample, sampleEvaluations } from '../utils/oppeSamples';
-import { register, stages, stageFor, statusLabel } from '../utils/oppeRegister';
+import { register, stages, statusLabel } from '../utils/oppeRegister';
 import './Oppe.css';
 
 const api = '/api/oppe';
@@ -91,7 +90,7 @@ function Entry({ indicators, save, busy, cancel }) {
   </form>;
 }
 
-function WorkflowForm({ row, actor, save, busy }) {
+function WorkflowForm({ row, actor, save, busy, sample = false }) {
   const [follow, toggle] = useState(false);
   const [owner, assign] = useState('');
   const review = useActionAllowed('oppe', 'review');
@@ -116,7 +115,7 @@ function WorkflowForm({ row, actor, save, busy }) {
         <Person label="Action owner" value={owner} change={assign} />
         <label>Due date<input name="due" required type="date" /></label>
       </div>}
-      {command === 'approve' && <ApprovalSignaturePreview />}
+      {command === 'approve' && !sample && <ApprovalSignaturePreview />}
       <div className="op-line">
         <button className="op-primary" disabled={command === 'approve' && row.insufficientData && !follow}>{{ review: 'Submit for approval', approve: 'Approve evaluation', complete: 'Complete action' }[command]}</button>
         {command === 'approve' && sendBack && !follow && <button value="return">Return to HOD with comments</button>}
@@ -126,10 +125,11 @@ function WorkflowForm({ row, actor, save, busy }) {
 
 function Details({ row, children }) {
   return <div className="op-detail">
-    <p>Submitted by {staff(row.createdBy)} · HOD {staff(row.reviewer)} · Approver {staff(row.approver)}</p>
+    <p>Submitted by {row.code && !row.createdBy ? 'Training scenario' : staff(row.createdBy)} · HOD {row.reviewer ? staff(row.reviewer) : 'Unassigned'} · Approver {row.approver ? staff(row.approver) : 'Unassigned'}</p>
     <p><strong>Scope</strong> · {row.scope}</p>
     <p><strong>Evidence and peer feedback</strong> · {row.evidence}</p>
     {row.insufficientData ? <p><strong>Insufficient case volume</strong> · Follow-up required at approval.</p> : <table>
+      <thead><tr><th>Indicator</th><th>Actual</th><th>Target</th></tr></thead>
       <tbody>{row.results.map(r => <tr key={r.code}><td>{r.code} · {r.name}</td><td>{r.value ?? 'Pending'} {r.unit}</td><td>{r.target ?? '—'} {r.unit}</td></tr>)}</tbody>
     </table>}
     {row.returns?.map(item => <div key={item._id}><p>Previous assessment · {item.review}</p>
@@ -137,43 +137,41 @@ function Details({ row, children }) {
     {row.review && <p><strong>HOD review</strong> · {row.review}</p>}
     {!!row.approvalSignatures?.length && <ApprovalSignatures entries={row.approvalSignatures} />}
     {row.decision && <p><strong>Approval</strong> · {row.decision}</p>}
-    {row.action && <p><strong>Action for {staff(row.owner)} · Due {row.due}</strong><br/>{row.action}</p>}
+    {row.action && <p><strong>Action for {row.owner ? staff(row.owner) : row.completion ? 'Sample audit lead' : 'Unassigned owner'} · Due {row.due}</strong><br/>{row.action}</p>}
     {row.completion && <p><strong>Completion</strong> · {row.completion}</p>}
     {children}
   </div>;
 }
 
-function SampleStep({ row, update }) {
-  const [follow, toggle] = useState(row.count < 19);
-  const step = {
-    'KPI data entry': ['Quality Manager · Enter the percentage', 'submit', 'Submit for HOD review'],
-    'HOD review': ['Department head · Assess the result', 'review', 'Submit for approval', row.assessment],
-    'Pending approval': ['Committee representative · Record the decision', 'approve', 'Approve sample', 'Assessment reviewed.'],
-    'Action open': ['Action owner · Record completion evidence', 'complete', 'Complete action', 'Checklist reviewed. All 20 records in the repeat audit met the criterion.'],
-  }[row.status];
-  if (!step) return <p role="status">Closed · {row.completion ? 'The owner recorded completion evidence.' : 'Approved without a follow-up action.'}</p>;
-  const [title, command, label, suggestion] = step;
-  const submit = e => {
-    e.preventDefault();
-    const note = new FormData(e.currentTarget).get('note')?.trim();
-    if (command !== 'submit' && !note) return;
-    const action = e.nativeEvent.submitter?.value === 'return' ? 'return' : command;
-    update(advanceSample(row, action, note, follow));
+function SampleAssignment({ row, save, busy }) {
+  const [reviewer, review] = useState(row.reviewer?._id || '');
+  const [approver, approve] = useState(row.approver?._id || '');
+  const [owner, assign] = useState(row.owner?._id || '');
+  const entry = row.status === 'KPI data entry';
+  const action = row.status === 'Action open';
+  const submit = event => {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('value');
+    save({ command: entry ? 'submit' : 'assign', reviewer, approver, owner,
+      ...(entry && { value: Number(value) }) });
   };
-  return <form className="op-practice" onSubmit={submit}>
-    <h3>{title}</h3>
-    {command === 'submit' ? <label>Actual % · {row.count} ÷ 20 × 100
-      <input required type="number" min={row.count * 5} max={row.count * 5} placeholder="Use the audited sample above" />
-    </label> : <label>{command === 'approve' ? 'Decision or reason for return' : 'Example notes'}
-      <textarea name="note" required maxLength={2000} defaultValue={suggestion} /></label>}
-    {command === 'approve' && <>
-      <label className="op-check"><input type="checkbox" checked={follow} onChange={e => toggle(e.target.checked)} /> Assign a follow-up action</label>
-      {follow && <p>{row.plan} Sample audit lead · Due 15 May 2026</p>}
-    </>}
-    <div className="op-line"><button className="op-primary">{label}</button>
-      {command === 'approve' && <button value="return">Return to HOD</button>}</div>
-  </form>;
+  return <details className="op-practice" open={entry || (action ? !row.owner : !row.approver)}>
+    <summary><strong>{entry ? 'Enter KPI and assign reviewers' : 'Assign test accounts'}</strong></summary>
+    <form onSubmit={submit}><fieldset disabled={busy}>
+      {entry && <label>Actual % · {row.count} ÷ 20 × 100
+        <input name="value" type="number" required min="0" max="100" step="any" /></label>}
+      {action ? <Person label="Action owner" value={owner} change={assign} /> : <>
+        <p>Use different accounts for the HOD and approver. The assigning manager cannot approve.</p>
+        <div className="op-grid">
+          {(entry || row.status === 'HOD review' || !row.reviewer) && <Person label="Head of department" value={reviewer} change={review} />}
+          <Person label="Approver" value={approver} change={approve} />
+        </div></>}
+      <button className="op-primary">{entry ? 'Submit for HOD review' : 'Save assignments'}</button>
+    </fieldset></form>
+  </details>;
 }
+
+const actions = { submit: 'KPI submitted', assign: 'Assignments updated', review: 'HOD review', approve: 'Approved', return: 'Returned', complete: 'Action completed' };
 
 
 
@@ -184,19 +182,8 @@ export default function Oppe() {
   const [creating, create] = useState(false);
   const [query, search] = useState('');
   const [stage, filter] = useState(stages[0]);
-  const [samples, setSamples] = useState(sampleEvaluations);
   const [includeSamples, include] = useState(true);
-  const [generation, restart] = useState(0);
-  const updateSample = next => {
-    setSamples(current => current.map(item => item._id === next._id ? next : item));
-    if (stage !== stages[0]) filter(stageFor(next));
-    show(staff(next.clinician) + ' · ' + statusLabel(next));
-  };
-  const resetSamples = () => {
-    setSamples(sampleEvaluations());
-    restart(n => n + 1);
-    filter(stages[0]); search(''); show('');
-  };
+  const samples = data?.samples || [];
   const [notice, show] = useState('');
   const [revision, reload] = useState(0);
   useEffect(() => {
@@ -206,12 +193,15 @@ export default function Oppe() {
     return () => controller.abort();
   }, [revision]);
   const refresh = () => { setError(''); setData(null); reload(n => n + 1); };
-  async function save(payload, id) {
+  async function save(payload, id, sample) {
     setBusy(true); setError(''); show('');
     try {
-      if (id) await axios.patch(api + '/' + id, payload, getAuthConfig());
+      if (sample) await axios.patch(api + '/samples/' + sample._id, { ...payload, version: sample.__v }, getAuthConfig());
+      else if (id) await axios.patch(api + '/' + id, payload, getAuthConfig());
       else await axios.post(api, payload, getAuthConfig());
-      create(false); filter(stages[0]); search(''); show('Evaluation saved.'); refresh();
+      create(false); filter(stages[0]); search('');
+      show(sample ? sample.code + ' · ' + actions[payload.command] + ' saved.' : 'Evaluation saved.');
+      refresh();
     } catch (err) { setError(err.response?.data?.message || 'Unable to save this evaluation.'); }
     finally { setBusy(false); }
   }
@@ -234,7 +224,7 @@ export default function Oppe() {
         <label className="op-check"><input type="checkbox" checked={includeSamples} onChange={event => {
           include(event.target.checked); filter(stages[0]); search(''); show('');
         }} /> Include samples in register and counts</label>
-        {includeSamples && <button onClick={resetSamples}>Reset samples</button>}
+        {includeSamples && <span>Submitted sample changes are saved for assigned accounts.</span>}
       </div>
       <div className="op-stages">{stages.map(s => <button key={s} aria-pressed={stage === s} onClick={() => filter(s)}>
         {s}<strong>{counts[s]}</strong></button>)}</div>
@@ -245,13 +235,16 @@ export default function Oppe() {
         {!visible.length && <p>{query || data.rows.length || includeSamples ? 'No matching evaluations.' : 'No evaluations available yet.'}</p>}
         {visible.map(row => {
           const sample = samples.includes(row);
-          return <details key={sample ? 'sample-' + generation + row._id : row._id}>
+          const saveSample = payload => save(payload, null, row);
+          return <details key={row._id}>
             <summary><strong>{staff(row.clinician)}{sample && <small className="op-tag">Sample</small>}</strong>
               <span>{row.department}</span><span>{row.period}</span><StatusBadge value={statusLabel(row)} /></summary>
             <Details row={row}>
               {sample ? <>
-                <p>Practice only · Use fictional notes. Changes reset when you leave and never update clinical records.</p>
-                <SampleStep key={row.status} row={row} update={updateSample} />
+                <p>Training only · Use fictional notes. No clinical signature is applied. Each user must sign in with their assigned account.</p>
+                {row.history?.map(item => <p key={item._id}>{actions[item.command]} · {staff(item.actor)} · {new Date(item.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} UAE</p>)}
+                {data.canCreate && !['Approved', 'Completed'].includes(row.status) && <SampleAssignment row={row} save={saveSample} busy={busy} />}
+                <WorkflowForm sample row={row} actor={data.actor} save={saveSample} busy={busy} />
               </> : <WorkflowForm row={row} actor={data.actor} save={save} busy={busy} />}
             </Details>
           </details>;
