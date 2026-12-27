@@ -9,6 +9,7 @@ import UserSelect from '../components/UserSelect';
 import { getAuthConfig } from '../utils/authConfig';
 import ApprovalSignatures, { ApprovalSignaturePreview } from '../components/ApprovalSignatures';
 import { useActionAllowed } from '../hooks/useModuleVisibility';
+import { advanceSample, sampleEvaluations } from '../utils/oppeSamples';
 import './Oppe.css';
 
 const api = '/api/oppe';
@@ -91,7 +92,7 @@ function Entry({ indicators, save, busy, cancel }) {
   </form>;
 }
 
-function Details({ row, actor, save, busy }) {
+function WorkflowForm({ row, actor, save, busy }) {
   const [follow, toggle] = useState(false);
   const [owner, assign] = useState('');
   const review = useActionAllowed('oppe', 'review');
@@ -107,21 +108,7 @@ function Details({ row, actor, save, busy }) {
     const step = e.nativeEvent.submitter?.value === 'return' ? 'return' : command;
     save({ command: step, note: values.note, ...(follow && step === 'approve' ? { owner, action: values.action, due: values.due } : {}) }, row._id);
   };
-  return <div className="op-detail">
-    <p>Submitted by {staff(row.createdBy)} · HOD {staff(row.reviewer)} · Approver {staff(row.approver)}</p>
-    <p><strong>Scope</strong> · {row.scope}</p>
-    <p><strong>Evidence and peer feedback</strong> · {row.evidence}</p>
-    {row.insufficientData ? <p><strong>Insufficient case volume</strong> · Follow-up required at approval.</p> : <table><thead><tr><th>Indicator</th><th>Actual</th><th>Target</th></tr></thead>
-      <tbody>{row.results.map(r => <tr key={r.code}><td>{r.code} · {r.name}</td><td>{r.value} {r.unit}</td><td>{r.target ?? '—'} {r.unit}</td></tr>)}</tbody>
-    </table>}
-    {row.returns?.map(item => <div key={item._id}><p>Previous assessment · {item.review}</p>
-      <p><strong>Returned for review</strong> · {item.reason}</p></div>)}
-    {row.review && <p><strong>HOD review</strong> · {row.review}</p>}
-    {!!row.approvalSignatures?.length && <ApprovalSignatures entries={row.approvalSignatures} />}
-    {row.decision && <p><strong>Approval</strong> · {row.decision}</p>}
-    {row.action && <p><strong>Action for {staff(row.owner)} · Due {row.due}</strong><br/>{row.action}</p>}
-    {row.completion && <p><strong>Completion</strong> · {row.completion}</p>}
-    {command && <form onSubmit={submit}><fieldset disabled={busy}>
+  return command && <form onSubmit={submit}><fieldset disabled={busy}>
       <label>{{ review: 'HOD assessment and recommendations', approve: 'Approval comments', complete: 'Completion evidence' }[command]}
         <textarea name="note" maxLength={2000} required placeholder="Do not enter patient details." /></label>
       {command === 'approve' && <label className="op-check"><input type="checkbox" checked={follow} onChange={e => toggle(e.target.checked)} /> Assign a follow-up action</label>}
@@ -135,8 +122,74 @@ function Details({ row, actor, save, busy }) {
         <button className="op-primary" disabled={command === 'approve' && row.insufficientData && !follow}>{{ review: 'Submit for approval', approve: 'Approve evaluation', complete: 'Complete action' }[command]}</button>
         {command === 'approve' && sendBack && !follow && <button value="return">Return to HOD with comments</button>}
       </div>
-    </fieldset></form>}
+    </fieldset></form>;
+}
+
+function Details({ row, children }) {
+  return <div className="op-detail">
+    <p>Submitted by {staff(row.createdBy)} · HOD {staff(row.reviewer)} · Approver {staff(row.approver)}</p>
+    <p><strong>Scope</strong> · {row.scope}</p>
+    <p><strong>Evidence and peer feedback</strong> · {row.evidence}</p>
+    {row.insufficientData ? <p><strong>Insufficient case volume</strong> · Follow-up required at approval.</p> : <table>
+      <tbody>{row.results.map(r => <tr key={r.code}><td>{r.code} · {r.name}</td><td>{r.value ?? 'Pending'} {r.unit}</td><td>{r.target ?? '—'} {r.unit}</td></tr>)}</tbody>
+    </table>}
+    {row.returns?.map(item => <div key={item._id}><p>Previous assessment · {item.review}</p>
+      <p><strong>Returned for review</strong> · {item.reason}</p></div>)}
+    {row.review && <p><strong>HOD review</strong> · {row.review}</p>}
+    {!!row.approvalSignatures?.length && <ApprovalSignatures entries={row.approvalSignatures} />}
+    {row.decision && <p><strong>Approval</strong> · {row.decision}</p>}
+    {row.action && <p><strong>Action for {staff(row.owner)} · Due {row.due}</strong><br/>{row.action}</p>}
+    {row.completion && <p><strong>Completion</strong> · {row.completion}</p>}
+    {children}
   </div>;
+}
+
+function SampleStep({ row, update }) {
+  const [follow, toggle] = useState(row.count < 19);
+  const step = {
+    'KPI data entry': ['Quality Manager · Enter the percentage', 'submit', 'Submit for HOD review'],
+    'HOD review': ['Department head · Assess the result', 'review', 'Submit for approval', row.assessment],
+    'Pending approval': ['Committee representative · Record the decision', 'approve', 'Approve sample', 'Assessment reviewed.'],
+    'Action open': ['Action owner · Record completion evidence', 'complete', 'Complete action', 'Checklist reviewed. All 20 records in the repeat audit met the criterion.'],
+  }[row.status];
+  if (!step) return <p role="status">Closed · {row.completion ? 'The owner recorded completion evidence.' : 'Approved without a follow-up action.'}</p>;
+  const [title, command, label, suggestion] = step;
+  const submit = e => {
+    e.preventDefault();
+    const note = new FormData(e.currentTarget).get('note')?.trim();
+    if (command !== 'submit' && !note) return;
+    const action = e.nativeEvent.submitter?.value === 'return' ? 'return' : command;
+    update(advanceSample(row, action, note, follow));
+  };
+  return <form className="op-practice" onSubmit={submit}>
+    <h3>{title}</h3>
+    {command === 'submit' ? <label>Actual % · {row.count} ÷ 20 × 100
+      <input required type="number" min={row.count * 5} max={row.count * 5} placeholder="Use the audited sample above" />
+    </label> : <label>{command === 'approve' ? 'Decision or reason for return' : 'Example notes'}
+      <textarea name="note" required maxLength={2000} defaultValue={suggestion} /></label>}
+    {command === 'approve' && <>
+      <label className="op-check"><input type="checkbox" checked={follow} onChange={e => toggle(e.target.checked)} /> Assign a follow-up action</label>
+      {follow && <p>{row.plan} Sample audit lead · Due 15 May 2026</p>}
+    </>}
+    <div className="op-line"><button className="op-primary">{label}</button>
+      {command === 'approve' && <button value="return">Return to HOD</button>}</div>
+  </form>;
+}
+
+function Samples() {
+  const [rows, setRows] = useState(sampleEvaluations);
+  const [reset, restart] = useState(0);
+  return <details className="op-card op-samples">
+    <summary><strong>Sample evaluations · {rows.length}</strong><span>Practice the full workflow</span></summary>
+    <div className="op-line"><p>Start with A or open any stage. All names and targets are fictional. Changes stay here until you reset or leave the page. No signatures or notifications are sent. Use fictional notes only.</p>
+      <button onClick={() => { setRows(sampleEvaluations()); restart(n => n + 1); }}>Reset samples</button></div>
+    {rows.map(row => <details key={reset + row._id}>
+      <summary><strong>{staff(row.clinician)}</strong><span>{row.department}</span><span>{row.period}</span>
+        <StatusBadge value={row.status === 'HOD review' && row.returns.length ? 'Returned to HOD' : row.status} /></summary>
+      <Details row={row} />
+      <SampleStep key={row.status} row={row} update={next => setRows(current => current.map(item => item._id === next._id ? next : item))} />
+    </details>)}
+  </details>;
 }
 
 export default function Oppe() {
@@ -181,6 +234,7 @@ export default function Oppe() {
     {notice && <p role="status">{notice}</p>}
     {!data && !error && <p>Loading evaluations…</p>}
     {data && (creating ? <Entry indicators={data.indicators} save={save} busy={busy} cancel={() => { create(false); setError(''); }} /> : <>
+      <Samples />
       <div className="op-stages">{stages.map(s => <button key={s} aria-pressed={stage === s} onClick={() => filter(s)}>
         {s}<strong>{rows.filter(r => match(r,s)).length}</strong></button>)}</div>
       <div className="op-card">
@@ -190,7 +244,7 @@ export default function Oppe() {
         {!visible.length && <p>{query || data.rows.length ? 'No matching evaluations.' : 'No evaluations available yet.'}</p>}
         {visible.map(row => <details key={row._id}>
           <summary><strong>{staff(row.clinician)}</strong><span>{row.department}</span><span>{row.period}</span><StatusBadge value={row.status}/></summary>
-          <Details row={row} actor={data.actor} save={save} busy={busy} />
+          <Details row={row}><WorkflowForm row={row} actor={data.actor} save={save} busy={busy} /></Details>
         </details>)}
       </div>
     </>)}
