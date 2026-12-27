@@ -12,7 +12,9 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   const ids = Array.from({ length: 7 }, () => String(new Types.ObjectId()));
   const [manager, clinician, reviewer, approver, owner, indicator, other] = ids;
   const query = rows => ({ select() { return this; }, lean: async () => rows });
-  t.mock.method(User, 'findById', id => ({ select: async () => ({ _id: id, role: id === manager ? 'QualityManager' : 'user' }) }));
+  const admin = String(new Types.ObjectId());
+  const account = _id => ({ _id, role: _id === admin ? 'SuperAdmin' : _id === manager ? 'QualityManager' : 'user' });
+  t.mock.method(User, 'findById', id => ({ select: async () => account(id) }));
   t.mock.method(User, 'find', filter => {
     assert.equal(filter.isActive.$ne, false);
     return query(filter._id.$in.map(_id => ({ _id, department: 'Test' })));
@@ -109,7 +111,7 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   // Read a fresh document for each account, as on separate devices.
   const { sampleEvaluations } = require('../utils/oppeSamples');
   let saved = new Sample({ ...sampleEvaluations()[0], __v: 0 }).toObject();
-  t.mock.method(User, 'findOne', filter => query({ _id: filter._id, role: 'user' }));
+  t.mock.method(User, 'findOne', filter => query(account(filter._id)));
   t.mock.method(Sample, 'findOne', filter => {
     if (!Object.entries(filter).every(([key, value]) => String(saved[key]) === value)) return null;
     const doc = Sample.hydrate(saved);
@@ -152,4 +154,43 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   saved = new Sample({ ...sampleEvaluations()[3], __v: 0 }).toObject();
   assert.equal(await practice(manager, 'assign', { owner }), 200);
   assert.equal(await practice(owner, 'complete'), 200);
+
+  const TestAccount = require('../models/OppeTestAccount');
+  const roster = [manager, reviewer, approver, owner];
+  t.mock.method(TestAccount, 'exists', filter => roster.includes(filter._id));
+  t.mock.method(TestAccount, 'find', () => query(roster.map(_id => ({ _id, label: 'Test' }))));
+  async function viewAs(actor, testAs) {
+    const token = jwt.sign({ id: actor }, process.env.JWT_SECRET || 'default_secret');
+    return fetch('http://127.0.0.1:' + server.address().port + '/api/oppe?testAs=' + testAs,
+      { headers: { authorization: 'Bearer ' + token } });
+  }
+  assert.equal((await viewAs(manager, reviewer)).status, 403);
+  assert.equal((await viewAs(admin, other)).status, 403);
+  const view = await (await viewAs(admin, reviewer)).json();
+  assert.equal(view.actor, reviewer);
+  assert.equal(view.canCreate, false);
+  assert.deepEqual(view.rows, []);
+  assert.deepEqual(view.indicators, []);
+  assert.equal(view.testers.length, 4);
+  assert.deepEqual(sampleFilter.$or, [{ reviewer }, { approver: reviewer }, { owner: reviewer }]);
+  assert.equal(await request(admin, { ...body, testAs: manager }), 400);
+  assert.equal(await step(admin, 'review', { testAs: reviewer }), 403);
+  saved = new Sample({ ...sampleEvaluations()[0], __v: 0 }).toObject();
+  assert.equal(await practice(manager, 'submit', { ...accounts, testAs: manager }), 403);
+  assert.equal(await practice(admin, 'submit', { ...accounts, testAs: reviewer }), 403);
+  assert.equal(await practice(admin, 'submit', { ...accounts, testAs: manager, reviewer: other }), 403);
+  assert.equal(await practice(admin, 'submit', { ...accounts, testAs: manager }), 200);
+  assert.equal(await practice(admin, 'review', { testAs: owner }), 403);
+  denied = ['user:oppe:review'];
+  assert.equal(await practice(admin, 'review', { testAs: reviewer }), 403);
+  denied = [];
+  assert.equal(await practice(admin, 'review', { testAs: reviewer }), 200);
+  assert.equal(await practice(admin, 'return', { testAs: approver }), 200);
+  assert.equal(await practice(admin, 'review', { testAs: reviewer }), 200);
+  assert.equal(await practice(admin, 'approve', { testAs: approver, action: 'Check', owner, due: '2027-02-20' }), 200);
+  assert.equal(await practice(admin, 'complete', { testAs: owner }), 200);
+  assert.equal(saved.status, 'Completed');
+  assert.equal(saved.approvalSignatures, undefined);
+  assert.ok(saved.history.every(event => String(event.actor) === admin));
+  assert.deepEqual(saved.history.map(event => String(event.simulatedAs)), [manager, reviewer, approver, reviewer, approver, owner]);
 });

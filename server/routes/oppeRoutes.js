@@ -1,6 +1,7 @@
 const router = require('express').Router();
 const Evaluation = require('../models/OppeEvaluation');
 const Sample = require('../models/OppeSample');
+const TestAccount = require('../models/OppeTestAccount');
 const { Visibility } = require('../utils/moduleAccess');
 const { effectiveRules } = require('../utils/modulePolicy');
 const { normalizeRole } = require('../utils/roles');
@@ -17,17 +18,71 @@ const indicatorFields = 'indicatorCode indicatorName unit target reportingYear r
 
 const { appendSignature } = require('../utils/approvalSignature');
 router.use(protect);
+async function sampleAccess(req, res, next) {
+  const target = req.method === 'GET' ? req.query.testAs : req.body?.testAs;
+  if (target === undefined) return next();
+  if (req.user.role !== 'SuperAdmin' || !id(target) ||
+      (req.method !== 'GET' && !req.path.toLowerCase().startsWith('/samples/'))) {
+    return fail(res, 'Testing is restricted to Super Admins and OPPE samples.', 403);
+  }
+  if (!await TestAccount.exists({ _id: target })) return fail(res, 'Not a training account.', 403);
+  const user = await User.findOne({ _id: target, ...active }).select('role').lean();
+  if (!user || normalizeRole(user.role) === 'SuperAdmin') return fail(res, 'Test account unavailable.', 403);
+  user.role = normalizeRole(user.role);
+  const policy = await Visibility.findById('workspace', 'denied exceptions.' + target).lean();
+  const rules = new Set(effectiveRules(policy, user));
+  const denied = key => rules.has(user.role + ':' + key);
+  if (denied('oppe') || denied('oppe:view')) return fail(res, 'OPPE access is disabled for this account.', 403);
+  const allowed = {
+    submit: manager(user) && !denied('oppe:add') && !denied('kpi') && !denied('kpi:view'),
+    review: !denied('oppe:edit') && !denied('oppe:review'),
+    complete: !denied('oppe:edit') && !denied('oppe:complete'),
+    approve: !denied('oppe:approve'),
+    return: !denied('oppe:approve') && !denied('oppe:return')
+  };
+  allowed.assign = allowed.submit;
+  const command = req.body?.command;
+  if (req.method !== 'GET') {
+    if (typeof command !== 'string' || allowed[command] !== true)
+      return fail(res, 'This test account cannot perform this step.', 403);
+    for (const value of [req.body.reviewer, req.body.approver, req.body.owner].filter(Boolean)) {
+      if (!id(value) || !await TestAccount.exists({ _id: value }))
+        return fail(res, 'Choose an account from the training list.', 403);
+    }
+  }
+  // Never replace req.user. It identifies the administrator in the request audit.
+  req.simulation = { user, allowed };
+  next();
+}
+
+router.use((req, res, next) => {
+  if ((req.method !== 'GET' && req.query.testAs !== undefined) ||
+      (req.method !== 'PATCH' && req.body?.testAs !== undefined))
+    return fail(res, 'Invalid test request.', 400);
+  return sampleAccess(req, res, next);
+});
+
 router.get('/', async (req, res) => {
-  const actor = req.user._id;
-  const canCreate = manager(req.user) && !req.actionBlocked?.('oppe:add') && !req.moduleBlocked?.('kpi');
-  const filter = manager(req.user) ? {} : { $or: [{ reviewer: actor }, { approver: actor }, { owner: actor }] };
-  const rows = await Evaluation.find(filter).sort({ updatedAt: -1 })
+  const user = req.simulation?.user || req.user;
+  const actor = user._id;
+  const canCreate = !req.simulation && manager(user) && !req.actionBlocked?.('oppe:add') && !req.moduleBlocked?.('kpi');
+  const filter = manager(user) ? {} : { $or: [{ reviewer: actor }, { approver: actor }, { owner: actor }] };
+  const rows = req.simulation ? [] : await Evaluation.find(filter).sort({ updatedAt: -1 })
     .populate('clinician reviewer approver owner createdBy', 'employeeName employeeId').lean();
   const indicators = canCreate ? await Indicator.find().select(indicatorFields)
     .sort({ indicatorCode: 1, reportingYear: -1, reportingPeriod: -1 }).lean() : [];
   const samples = await Sample.find(filter).sort({ code: 1 })
-    .populate('reviewer approver owner createdBy history.actor', 'employeeName employeeId').lean();
-  res.set('Cache-Control', 'no-store').json({ actor, canCreate, rows, indicators, samples });
+    .populate('reviewer approver owner createdBy history.actor history.simulatedAs', 'employeeName employeeId').lean();
+  let testers;
+  if (req.user.role === 'SuperAdmin') {
+    const roster = await TestAccount.find().lean();
+    const users = await User.find({ ...active, _id: { $in: roster.map(item => item._id) } })
+      .select('employeeName employeeId role').lean();
+    testers = users.filter(u => normalizeRole(u.role) !== 'SuperAdmin').map(u => ({
+      ...u, label: roster.find(item => String(item._id) === String(u._id)).label
+    }));
+  }
+  res.set('Cache-Control', 'no-store').json({ actor, canCreate, rows, indicators, samples, testers, allowed: req.simulation?.allowed });
 });
 
 router.post('/', async (req, res) => {
@@ -69,14 +124,19 @@ async function eligible(userId, actions) {
   return !denied.has(key) && ['view', ...actions].every(action => !denied.has(key + ':' + action));
 }
 
+function recordStep(req, row, command) {
+  row.history.push({ actor: req.user._id, simulatedAs: req.simulation?.user._id, command });
+}
+
 async function prepareSample(req, res, row) {
-  if (!manager(req.user) || req.moduleBlocked?.('kpi')) return fail(res, 'Quality manager or super admin access required.', 403);
+  const actor = (req.simulation?.user || req.user)._id;
+  if (req.moduleBlocked?.('kpi')) return fail(res, 'KPI access required.', 403);
   const { command, reviewer, approver, owner, value } = req.body;
   if (command === 'submit') {
     if (row.status !== 'KPI data entry') return fail(res, 'KPI entry is already complete.', 409);
     if (value !== row.count * 5) return fail(res, 'Enter the percentage from the sample audit.');
     row.results[0].value = value;
-    row.createdBy = req.user._id;
+    row.createdBy = actor;
     row.status = 'HOD review';
   } else if (!['HOD review', 'Pending approval', 'Action open'].includes(row.status)) {
     return fail(res, 'No assignment is available at this stage.', 409);
@@ -89,12 +149,12 @@ async function prepareSample(req, res, row) {
       if (!await eligible(reviewer, ['edit', 'review'])) return fail(res, 'Choose an active HOD with OPPE review access.');
       row.reviewer = reviewer;
     }
-    if ([row.reviewer, row.createdBy, req.user._id].some(user => String(user) === approver))
+    if ([row.reviewer, row.createdBy, actor].some(user => String(user) === approver))
       return fail(res, 'Choose an approver other than the HOD, submitter and assigning manager.');
     if (!await eligible(approver, ['approve'])) return fail(res, 'Choose an active approver with OPPE approval access.');
     row.approver = approver;
   }
-  row.history.push({ actor: req.user._id, command });
+  recordStep(req, row, command);
   await row.save();
   res.json({ _id: row._id });
 }
@@ -105,7 +165,7 @@ router.patch(['/samples/:id', '/:id'], async (req, res) => {
   const practice = req.path.toLowerCase().startsWith('/samples/');
   const Model = practice ? Sample : Evaluation;
   if (practice && ['submit', 'assign'].includes(command)) {
-    if (!manager(req.user)) return fail(res, 'Only Quality Managers and Super Admins can assign samples.', 403);
+    if (!manager(req.simulation?.user || req.user)) return fail(res, 'Only Quality Managers and Super Admins can assign samples.', 403);
     const sample = await Sample.findById(req.params.id);
     if (!sample) return fail(res, 'Sample not found.', 404);
     if (sample.__v !== req.body.version) return fail(res, 'Sample changed. Refresh to continue.', 409);
@@ -119,7 +179,7 @@ router.patch(['/samples/:id', '/:id'], async (req, res) => {
   };
   if (typeof command !== 'string' || !Object.hasOwn(steps, command)) return fail(res, 'Unknown step.');
   const [role, status] = steps[command];
-  const row = await Model.findOne({ _id: req.params.id, [role]: req.user._id });
+  const row = await Model.findOne({ _id: req.params.id, [role]: req.simulation?.user._id || req.user._id });
   if (!row) return fail(res, 'This step is not assigned to you.', 403);
   if (practice && row.__v !== req.body.version) return fail(res, 'Sample changed. Refresh to continue.', 409);
   if (row.status !== status) return fail(res, 'This step is already closed or not yet available.', 409);
@@ -151,7 +211,7 @@ router.patch(['/samples/:id', '/:id'], async (req, res) => {
     row.completedAt = new Date();
     row.status = 'Completed';
   }
-  if (practice) row.history.push({ actor: req.user._id, command });
+  if (practice) recordStep(req, row, command);
   await row.save();
   res.json({ _id: row._id });
 });
