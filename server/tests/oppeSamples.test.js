@@ -22,3 +22,22 @@ test('OPPE practice covers both closure paths, returns and isolated resets', asy
   assert.equal(done.review, 'Revised');
   assert.deepEqual(rows, sampleEvaluations());
 });
+
+test('OPPE register merges samples, filters and recounts each workflow stage', async () => {
+  const { register, stages } = await import('../../client/src/utils/oppeRegister.js');
+  const { sampleEvaluations, advanceSample } = await import('../../client/src/utils/oppeSamples.js');
+  const samples = sampleEvaluations();
+  const live = [{ clinician: { employeeName: 'Staff' }, status: 'Pending approval', results: [] }];
+  const list = (stage = stages[0], query = '') => register(live, samples, query, stage);
+  assert.deepEqual(Object.values(list().counts), [8, 1, 1, 1, 2, 1, 2]);
+  for (const stage of stages) assert.equal(list(stage).visible.length, list().counts[stage]);
+  assert.deepEqual(list('Pending approval', 'paediatrics').visible, [samples[2]]);
+  assert.equal(list('Closed', 'sample-e').counts.Closed, 1);
+  assert.deepEqual(register(live, [], '', stages[0]).visible, live);
+  samples[0] = advanceSample(samples[0], 'submit');
+  assert.equal(list().counts['KPI data entry'], 0);
+  assert.equal(list().counts['HOD review'], 2);
+  samples[3] = advanceSample(samples[3], 'complete', 'Checked');
+  assert.equal(list().counts.Closed, 3);
+  assert.equal(list().counts['Action open'], 0);
+});
