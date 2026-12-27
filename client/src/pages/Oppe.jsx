@@ -10,13 +10,12 @@ import { getAuthConfig } from '../utils/authConfig';
 import ApprovalSignatures, { ApprovalSignaturePreview } from '../components/ApprovalSignatures';
 import { useActionAllowed } from '../hooks/useModuleVisibility';
 import { advanceSample, sampleEvaluations } from '../utils/oppeSamples';
+import { register, stages, stageFor, statusLabel } from '../utils/oppeRegister';
 import './Oppe.css';
 
 const api = '/api/oppe';
 const staff = user => user ? [user.employeeName, user.employeeId].filter(Boolean).join(' · ') : 'Unavailable staff record';
-const stages = ['All evaluations', 'HOD review', 'Pending approval', 'Action open', 'Closed'];
-const match = (row, stage) => stage === stages[0] || (stage === 'Closed'
-  ? ['Approved', 'Completed'].includes(row.status) : row.status === stage);
+
 
 function Guide() {
   return <details className="op-guide">
@@ -176,21 +175,7 @@ function SampleStep({ row, update }) {
   </form>;
 }
 
-function Samples() {
-  const [rows, setRows] = useState(sampleEvaluations);
-  const [reset, restart] = useState(0);
-  return <details className="op-card op-samples">
-    <summary><strong>Sample evaluations · {rows.length}</strong><span>Practice the full workflow</span></summary>
-    <div className="op-line"><p>Start with A or open any stage. All names and targets are fictional. Changes stay here until you reset or leave the page. No signatures or notifications are sent. Use fictional notes only.</p>
-      <button onClick={() => { setRows(sampleEvaluations()); restart(n => n + 1); }}>Reset samples</button></div>
-    {rows.map(row => <details key={reset + row._id}>
-      <summary><strong>{staff(row.clinician)}</strong><span>{row.department}</span><span>{row.period}</span>
-        <StatusBadge value={row.status === 'HOD review' && row.returns.length ? 'Returned to HOD' : row.status} /></summary>
-      <Details row={row} />
-      <SampleStep key={row.status} row={row} update={next => setRows(current => current.map(item => item._id === next._id ? next : item))} />
-    </details>)}
-  </details>;
-}
+
 
 export default function Oppe() {
   const [data, setData] = useState(null);
@@ -199,6 +184,19 @@ export default function Oppe() {
   const [creating, create] = useState(false);
   const [query, search] = useState('');
   const [stage, filter] = useState(stages[0]);
+  const [samples, setSamples] = useState(sampleEvaluations);
+  const [includeSamples, include] = useState(true);
+  const [generation, restart] = useState(0);
+  const updateSample = next => {
+    setSamples(current => current.map(item => item._id === next._id ? next : item));
+    if (stage !== stages[0]) filter(stageFor(next));
+    show(staff(next.clinician) + ' · ' + statusLabel(next));
+  };
+  const resetSamples = () => {
+    setSamples(sampleEvaluations());
+    restart(n => n + 1);
+    filter(stages[0]); search(''); show('');
+  };
   const [notice, show] = useState('');
   const [revision, reload] = useState(0);
   useEffect(() => {
@@ -217,9 +215,7 @@ export default function Oppe() {
     } catch (err) { setError(err.response?.data?.message || 'Unable to save this evaluation.'); }
     finally { setBusy(false); }
   }
-  const rows = (data?.rows || []).filter(r => [staff(r.clinician), r.department, r.period, ...r.results.map(k => k.code + ' ' + k.name)]
-    .join(' ').toLowerCase().includes(query.trim().toLowerCase()));
-  const visible = rows.filter(r => match(r, stage));
+  const { counts, visible } = register(data?.rows || [], includeSamples ? samples : [], query, stage);
   return <DashboardLayout><section className="oppe">
     <header className="op-line">
       <div><strong>OPPE</strong><h1>Ongoing Professional Practice Evaluation</h1>
@@ -234,18 +230,32 @@ export default function Oppe() {
     {notice && <p role="status">{notice}</p>}
     {!data && !error && <p>Loading evaluations…</p>}
     {data && (creating ? <Entry indicators={data.indicators} save={save} busy={busy} cancel={() => { create(false); setError(''); }} /> : <>
-      <Samples />
+      <div className="op-line op-source">
+        <label className="op-check"><input type="checkbox" checked={includeSamples} onChange={event => {
+          include(event.target.checked); filter(stages[0]); search(''); show('');
+        }} /> Include samples in register and counts</label>
+        {includeSamples && <button onClick={resetSamples}>Reset samples</button>}
+      </div>
       <div className="op-stages">{stages.map(s => <button key={s} aria-pressed={stage === s} onClick={() => filter(s)}>
-        {s}<strong>{rows.filter(r => match(r,s)).length}</strong></button>)}</div>
+        {s}<strong>{counts[s]}</strong></button>)}</div>
       <div className="op-card">
         <div className="op-line"><h2><ClipboardCheck size={20}/> {stage}</h2>
           <input type="search" aria-label="Search evaluations" placeholder="Clinician, department, KPI or period" value={query} onChange={e => search(e.target.value)} />
         </div>
-        {!visible.length && <p>{query || data.rows.length ? 'No matching evaluations.' : 'No evaluations available yet.'}</p>}
-        {visible.map(row => <details key={row._id}>
-          <summary><strong>{staff(row.clinician)}</strong><span>{row.department}</span><span>{row.period}</span><StatusBadge value={row.status}/></summary>
-          <Details row={row}><WorkflowForm row={row} actor={data.actor} save={save} busy={busy} /></Details>
-        </details>)}
+        {!visible.length && <p>{query || data.rows.length || includeSamples ? 'No matching evaluations.' : 'No evaluations available yet.'}</p>}
+        {visible.map(row => {
+          const sample = samples.includes(row);
+          return <details key={sample ? 'sample-' + generation + row._id : row._id}>
+            <summary><strong>{staff(row.clinician)}{sample && <small className="op-tag">Sample</small>}</strong>
+              <span>{row.department}</span><span>{row.period}</span><StatusBadge value={statusLabel(row)} /></summary>
+            <Details row={row}>
+              {sample ? <>
+                <p>Practice only · Use fictional notes. Changes reset when you leave and never update clinical records.</p>
+                <SampleStep key={row.status} row={row} update={updateSample} />
+              </> : <WorkflowForm row={row} actor={data.actor} save={save} busy={busy} />}
+            </Details>
+          </details>;
+        })}
       </div>
     </>)}
   </section></DashboardLayout>;

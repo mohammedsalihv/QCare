@@ -10,7 +10,9 @@
 .op-line { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
 .op-card, .op-stages button { background: white; border: 1px solid #dce5eb; border-radius: 14px; padding: 18px; }
 .op-stages, .op-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); margin: 18px 0; }
-.op-stages { grid-template-columns: repeat(5,1fr); }
+.op-stages { grid-template-columns: repeat(7,minmax(0,1fr)); }
+.oppe .op-stages button { padding: 12px; display: flex; flex-direction: column; justify-content: space-between; }
+@media(max-width: 1150px) { .op-stages { grid-template-columns: repeat(4,1fr); } }
 .op-stages button { text-align: left; font-weight: 600; cursor: pointer; }
 .op-stages strong { display: block; font-size: 26px; margin-top: 8px; }
 .op-stages button[aria-pressed=true], .oppe button.op-primary { background: #096c65; border-color: #096c65; color: white; }
@@ -38,9 +40,8 @@
 .oppe button.op-primary { background: linear-gradient(115deg,#087963,#086065); }
 .oppe button.op-primary:hover { background: #075554; }
 .oppe .op-stages button:hover, .oppe summary:hover { box-shadow: inset 0 -2px #159f8c; }
-.oppe .op-samples { margin-top: 12px; padding: 0 18px; background: #fffaf0; border-color: #ebd6a7; }
-.oppe .op-samples > summary { display: flex; justify-content: space-between; border: none; color: #854d0e; }
-.op-samples .op-line p { flex: 1 1 320px; }
+.op-tag { display: inline-block; margin-left: 8px; background: #fff2cc; color: #804800; padding: 2px 7px; border-radius: 6px; }
+.op-source input { accent-color: #096c65; }
 .op-practice { padding: 16px; background: white; border-radius: 12px; margin-bottom: 14px; }
 .op-practice label { margin-top: 12px; }
 .op-practice input[type=number] { max-width: 300px; }
