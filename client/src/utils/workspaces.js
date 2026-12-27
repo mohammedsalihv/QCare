@@ -20,6 +20,7 @@ export const defaultHidden = [
   'mall-credential', 'user-assignment', 'password-management', 'mail-log',
 ];
 const searchAliases = {
+  oppe: 'oope ooppe clinician performance privilege evaluation',
   'audit-log': 'activity history system logs',
   kpi: 'kpi key performance indicator numerator denominator rate data submission',
   'key-performance-indicator': 'kpi key performance indicator management definition target',

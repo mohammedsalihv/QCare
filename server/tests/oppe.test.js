@@ -34,13 +34,17 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
     return { sort() { return this; }, populate() { return this; }, lean: () => [] };
   });
   const app = express();
-  app.use(express.json(), router);
+  const { Visibility } = require('../utils/moduleAccess');
+  let denied = [];
+  t.mock.method(Visibility, 'findById', () => ({ lean: async () => ({ denied }) }));
+  app.use(express.json());
+  app.use('/api/oppe', router);
   const server = app.listen(0, '127.0.0.1');
   t.after(() => server.close());
   await new Promise(resolve => server.once('listening', resolve));
   async function request(id, data, method = 'POST') {
     const token = jwt.sign({ id }, process.env.JWT_SECRET || 'default_secret');
-    const url = 'http://127.0.0.1:' + server.address().port + '/' + (method === 'PATCH' ? row.id : '');
+    const url = 'http://127.0.0.1:' + server.address().port + '/api/oppe/' + (method === 'PATCH' ? row.id : '');
     const res = await fetch(url, { method, headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body: JSON.stringify(data) });
     await res.text();
     return res.status;
@@ -48,7 +52,16 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   assert.equal(await request(other, undefined, 'GET'), 200);
   assert.deepEqual(visibility.$or, [{ reviewer: other }, { approver: other }, { owner: other }]);
   const body = { clinician, reviewer, approver, period: '2026-Q3', results: [{ indicator, value: 0, target: 42 }], status: 'Approved' };
+  Object.assign(body, { scope: 'Clinic • Procedure', evidence: 'Peer feedback and 10 charts' });
   assert.equal(await request(other, body), 403);
+  assert.equal(await request(manager, { ...body, evidence: ' ' }), 400);
+  assert.equal(await request(manager, { ...body, period: '2026-H3' }), 400);
+  for (const period of ['2026-Annual','2026-H1','2026-H2']) {
+    assert.equal(new Evaluation({ period }).validateSync('period'), undefined);
+  }
+  denied = ['QualityManager:oppe:add'];
+  assert.equal(await request(manager, body), 403);
+  denied = [];
   assert.equal(await request(manager, { ...body, reviewer: clinician }), 400);
   assert.equal(await request(manager, { ...body, approver: manager }), 400);
   assert.equal(await request(manager, { ...body, results: [] }), 400);
@@ -59,12 +72,30 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   const step = (actor, command, extra) => request(actor, { command, note: 'Recorded', ...extra }, 'PATCH');
   assert.equal(await step(approver, 'approve'), 409);
   assert.equal(await step(other, 'review'), 403);
+  denied = ['user:oppe:review'];
+  assert.equal(await step(reviewer, 'review'), 403);
+  denied = [];
+  assert.equal(await step(reviewer, 'review'), 200);
+  denied = ['user:oppe:approve'];
+  assert.equal(await step(approver, 'approve'), 403);
+  assert.equal(await step(approver, 'return'), 403);
+  denied = [];
+  assert.equal(await step(approver, 'return'), 200);
+  assert.equal(row.returns[0].review, 'Recorded');
+  assert.equal(row.status, 'HOD review');
   assert.equal(await step(reviewer, 'review'), 200);
   assert.equal(await step(reviewer, 'review'), 409);
   assert.equal(await step(approver, 'approve', { action: 'Check' }), 400);
   assert.equal(await step(approver, 'approve', { action: 'Check', owner, due: '2027-02-30' }), 400);
   assert.equal(await step(approver, 'approve', { action: 'Check', owner, due: '2027-02-20' }), 200);
+  assert.equal(String(row.approvalSignatures[0].actor), approver);
   assert.equal(await step(other, 'complete'), 403);
   assert.equal(await step(owner, 'complete'), 200);
   assert.equal(row.status, 'Completed');
+  row = undefined;
+  assert.equal(await request(manager, { ...body, insufficientData: true }), 400);
+  assert.equal(await request(manager, { ...body, period: '2026-Annual', insufficientData: true, results: [] }), 201);
+  assert.equal(await step(reviewer, 'review'), 200);
+  assert.equal(await step(approver, 'approve'), 400);
+  assert.equal(await step(approver, 'approve', { action: 'Review further cases', owner, due: '2027-02-20' }), 200);
 });

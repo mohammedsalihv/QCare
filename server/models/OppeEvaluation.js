@@ -4,7 +4,11 @@ const person = () => ({ type: Schema.Types.ObjectId, ref: 'User', required: true
 const schema = new Schema({
   clinician: person(), reviewer: person(), approver: person(), createdBy: person(),
   department: String,
-  period: { type: String, required: true, match: /^20\d\d-Q[1-4]$/ },
+  period: { type: String, required: true, match: /^20\d\d-(Q[1-4]|H[12]|Annual)$/ },
+  scope: { type: String, required: true },
+  evidence: { type: String, required: true },
+  insufficientData: Boolean,
+  returns: [{ review: String, reason: String, at: Date }],
   results: [{
     _id: false,
     indicator: { type: Schema.Types.ObjectId, ref: 'KPIIndicator', required: true },
@@ -16,5 +20,6 @@ const schema = new Schema({
   action: String, owner: { type: Schema.Types.ObjectId, ref: 'User' }, due: String,
   completion: String, completedAt: Date
 }, { timestamps: true, optimisticConcurrency: true });
+schema.plugin(require('../utils/approvalSignature').plugin);
 schema.index({ clinician: 1, period: 1 }, { unique: true });
 module.exports = mongoose.model('OppeEvaluation', schema);
