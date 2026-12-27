@@ -145,6 +145,7 @@ export default function ModuleManagement() {
 const people = 'People and Assignments share access. Admins can manage users and roles. Personal profiles and staff lookups remain available.';
 const master = 'Admins can create and edit records. Only super admins can delete. Shared lists remain available to forms.';
 const notes = {
+  oppe: 'Quality Managers and Super Admins can start evaluations and see the register. Other staff see assigned evaluations only. Review, approval and follow-up require assignment.',
   kpi: 'Review indicators and submit data. Indicator configuration and review depend on existing permissions.',
   capa: 'View corrective actions and work on permitted follow-ups.',
   'change-management': 'Review change requests and submit or update permitted requests.',

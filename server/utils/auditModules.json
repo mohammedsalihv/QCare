@@ -20,7 +20,7 @@
   {"key":"capa","label":"Corrective Actions","api":["qms/capa"],"pages":["capa"]},
   {"key":"suppliers","label":"Suppliers","api":["qms/suppliers"],"pages":["supplier"]},
   {"key":"qms","label":"Quality Management","api":["qms"],"pages":[]},
-  {"key":"ooppe","label":"OPPE","api":["ooppe"],"pages":["ooppe"]},
+  {"key":"ooppe","label":"OPPE","api":["ooppe","oppe"],"pages":["ooppe","oppe"]},
   {"key":"users","label":"People","api":["users"],"pages":["users"],"adminOnly":true},
   {"key":"departments","label":"Departments","api":["departments"],"pages":["departments"],"adminOnly":true},
   {"key":"locations","label":"Branches & Locations","api":["locations"],"pages":["location-types"],"adminOnly":true},

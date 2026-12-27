@@ -29,6 +29,10 @@ function requiredActions(page, req) {
     return /\/(export|download|attachments|evidence|certificate|pdf)(\/|$)|\.pdf$/.test(path)
       ? ['download'] : ['view'];
   }
+  if (page === 'oppe' && path.startsWith('/api/oppe')) {
+    if (method === 'PATCH') return ['view', ['approve', 'return'].includes(body?.command) ? 'approve' : 'edit'];
+    if (method === 'POST') return ['view', 'add'];
+  }
   if (method === 'DELETE') return ['delete'];
   if (page === 'settings') return ['edit'];
   if (page === 'incidents' && (method === 'PATCH' || path.endsWith('/workflow'))) {

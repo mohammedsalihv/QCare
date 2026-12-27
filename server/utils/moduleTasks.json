@@ -1,4 +1,5 @@
 {
+  "oppe":{"review":["edit","Submit department assessment"],"complete":["edit","Complete follow-up"],"return":["approve","Return for reassessment"]},
   "incidents": {
     "assign":["edit","Assign or reroute"],"investigate":["edit","Investigate and record risk"],"requestOpinion":["edit","Request opinions"],"respondOpinion":["edit","Submit opinions"],"plan":["edit","Plan corrective actions"],"completeAction":["edit","Complete actions"],"comment":["edit","Add comments"],"evidence":["edit","Upload evidence"],"requestClosure":["edit","Request closure"],"reopen":["edit","Reopen incident"],"routing":["edit","Manage incident settings"],"accept":["approve","Accept report"],"reject":["approve","Reject or mark duplicate"],"approvePlan":["approve","Approve action plan"],"close":["approve","Approve or return closure"],"pdf":["download","Individual PDF"],"summary":["download","Summary PDF"],"export":["download","Register CSV"],"attachments":["download","Attachments"],"history":["view","Incident audit log"]
   },

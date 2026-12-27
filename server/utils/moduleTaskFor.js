@@ -25,6 +25,7 @@ function moduleTaskFor(page, req, action) {
   const body = req.body || {};
   const status = body.status ?? body.$set?.status;
   if (action === 'view') return page === 'incidents' && end === 'audit-log' ? 'history' : null;
+  if (page === 'oppe' && req.method === 'PATCH') return body.command;
   if (page === 'incidents') {
     if (req.method === 'PATCH' || end === 'workflow') return commands[body.command];
     if (path.includes('/attachments/')) return 'attachments';
