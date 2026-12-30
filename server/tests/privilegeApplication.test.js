@@ -164,6 +164,32 @@ test('applications persist scope, evidence and reviewer; enforce ownership and i
     assert.equal((await fetch(base + '/' + testCase.renewal + '/approve', { method: 'PUT', headers: headers(director) })).status, 403);
     await require('../utils/syncWorkflowNotifications')();
     assert.equal(await Notification.countDocuments({ 'workflow.recordId': String(testCase.renewal) }), 0);
+    const simulate = (actor, decision, reviewNotes = '', id = testCase.renewal) =>
+      fetch(base + '/' + id + '/test/approve', { method: 'PUT',
+        headers: { ...headers(actor), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision, reviewNotes }) });
+    const stored = async actor => (await (await fetch(base, { headers: headers(actor) })).json())
+      .find(item => item._id === String(testCase.renewal))?.practice;
+    const unchanged = await model.findById(testCase.renewal).lean();
+    assert.equal((await simulate(director, 'approve')).status, 403);
+    assert.equal((await simulate(superadmin, 'approve', '', row._id)).status, 404);
+    assert.equal((await simulate(superadmin, 'reject', '   ')).status, 400);
+    assert.equal((await simulate(superadmin, 'approve', 'Practice only')).status, 200);
+    assert.equal((await stored(superadmin)).status, 'approved');
+    assert.equal(await stored(await make('second-superadmin', 'SuperAdmin')), undefined);
+    assert.equal((await simulate(superadmin, 'reject', 'Duplicate')).status, 409);
+    assert.equal((await simulate(superadmin, 'reset')).status, 200);
+    assert.equal((await simulate(superadmin, 'reject', 'Need evidence')).status, 200);
+    assert.equal((await stored(superadmin)).reviewNotes, 'Need evidence');
+    assert.equal((await stored(superadmin)).status, 'rejected');
+    assert.equal((await simulate(superadmin, 'reset')).status, 200);
+    const cleared = await stored(superadmin);
+    assert.equal(cleared.status, 'pending-approval');
+    assert.equal(cleared.reviewNotes, '');
+    assert.equal(cleared.reviewedAt, null);
+    assert.deepEqual(await model.findById(testCase.renewal).lean(), unchanged);
+    assert.equal(await Notification.countDocuments({ 'workflow.recordId': String(testCase.renewal) }), 0);
+    assert.equal((await (await exercise(superadmin)).json()).status, 'rejected');
     const assertRecipients = async (recordId, status, approver) => {
       const query = { 'workflow.recordId': recordId, 'workflow.status': status };
       const alert = await Notification.findOne(query);
