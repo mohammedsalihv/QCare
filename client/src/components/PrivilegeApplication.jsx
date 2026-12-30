@@ -1,6 +1,7 @@
 import Permit from './Permit';
 import { RequiredMark } from './Indicators';
 import PrivilegeWorkflow from './PrivilegeWorkflow';
+import RenewalOppe from './RenewalOppe';
 import ApprovalSignatures, { ApprovalSignaturePreview } from './ApprovalSignatures';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
@@ -30,6 +31,7 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
   const [revision, setRevision] = useState(0);
   const [step, setStep] = useState(1);
   const [notes, setNotes] = useState({});
+  const [expanded, setExpanded] = useState({});
   const set = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
   useEffect(() => {
     const controller = new AbortController();
@@ -102,10 +104,17 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
       </form>
     </>}
     {reviewQueue && <section><h3>Saved applications</h3>{loading ? <p>Loading applications…</p> : !rows.length && <p>No applications found.</p>}
-      {rows.map(row => <article className="pa-application-card" key={row._id}><h4>{row.specialty}</h4><p>Clinician: {row.staffId?.employeeName || 'Not recorded'}</p><PrivilegeWorkflow application={{ ...row, requestedBy: row.requestedBy?.employeeName ? row.requestedBy : (row.requestedBy?._id || row.requestedBy) === user._id ? user : row.requestedBy, assignedApprover: approvers.find(person => person._id === (row.assignedApprover?._id || row.assignedApprover)) || row.assignedApprover }} /><details><summary>View application details</summary>
+      {rows.map(row => <article className="pa-application-card" key={row._id}><h4>{row.specialty}</h4><p>Clinician: {row.staffId?.employeeName || 'Not recorded'}</p><PrivilegeWorkflow application={{ ...row, requestedBy: row.requestedBy?.employeeName ? row.requestedBy : (row.requestedBy?._id || row.requestedBy) === user._id ? user : row.requestedBy, assignedApprover: approvers.find(person => person._id === (row.assignedApprover?._id || row.assignedApprover)) || row.assignedApprover }} /><details onToggle={event => {
+        if (event.target !== event.currentTarget) return;
+        const open = event.currentTarget.open;
+        setExpanded(previous => ({ ...previous, [row._id]: open }));
+      }}><summary>View application details</summary>
         <p>{row.applicationType || 'Application'} · {row.privilegeType}</p><p><strong>Reason:</strong> {row.reason || 'Not recorded in this older application'}</p><p><strong>Requested dates:</strong> {row.requestedStartDate?.slice(0, 10) || 'Not recorded'} to {row.expiryDate?.slice(0, 10)}</p><p><strong>Assigned approver:</strong> {row.assignedApprover?.employeeName || 'Not assigned'}</p>
         <ul>{row.procedures.map((p, i) => <li key={i}>{p.name} · {levels[p.level]}</li>)}</ul>
         <p><strong>Supporting documents:</strong> {!row.supportingDocuments?.length && 'None attached'}</p>{row.supportingDocuments?.map(d => <button type="button" key={d._id} onClick={() => download(row, d)}>{d.name}</button>)}
+        {expanded[row._id] && reviewer && row.applicationType === 'renewal' && row.status === 'pending-approval' &&
+          row.assignedApprover?._id === user._id && row.staffId?._id !== user._id &&
+          (row.requestedBy?._id || row.requestedBy) !== user._id && <RenewalOppe applicationId={row._id} />}
         <ApprovalSignatures entries={row.approvalSignatures} />
         {row.reviewNotes && <p><strong>Reviewer notes:</strong> {row.reviewNotes}</p>}
         {reviewQueue && reviewer && row.status === 'pending-approval' && row.staffId?._id !== user._id && (row.requestedBy?._id || row.requestedBy) !== user._id && (!row.assignedApprover || row.assignedApprover?._id === user._id) && <div><ApprovalSignaturePreview /><label>Review notes (required to reject)<textarea value={notes[row._id] || ''} onChange={e => setNotes({ ...notes, [row._id]: e.target.value })} /></label><footer><Permit action="rejectRequest"><button type="button" disabled={busy} onClick={() => decide(row, 'reject')}>Reject application</button></Permit><Permit action="approveRequest"><button type="button" className="pa-primary" disabled={busy} onClick={() => decide(row, 'approve')}>Approve requested scope</button></Permit></footer></div>}

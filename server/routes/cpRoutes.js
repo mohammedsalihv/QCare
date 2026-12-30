@@ -27,6 +27,7 @@ const applicationUpload = (req, res, next) => {
 };
 router.get('/privileges/options', protect, controller.applicationOptions);
 router.get('/privileges/mine', protect, controller.myApplications);
+router.get('/privileges/:id/oppe', protect, reviewerOnly, controller.renewalOppe);
 router.get('/privileges/:id/documents/:documentId', protect, controller.downloadDocument);
 
 // Privileges

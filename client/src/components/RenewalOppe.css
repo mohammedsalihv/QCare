@@ -1,0 +1,30 @@
+.privilege-application .renewal-oppe {
+  margin: 20px 0;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid #b9dcd7;
+  border-radius: 14px;
+  background: #f5fbfa;
+  color: #16334a;
+  overflow-wrap: anywhere;
+}
+.renewal-oppe .oppe-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #115e59;
+}
+.privilege-application .renewal-oppe details { padding: 12px 0; }
+.privilege-application .renewal-oppe summary { display: list-item; }
+.privilege-application .renewal-oppe summary span { display: inline-block; margin-left: 10px; }
+.privilege-application .renewal-oppe p { white-space: pre-line; margin: 12px 0 0; }
+.privilege-application .renewal-oppe .oppe-alert {
+  background: #fff2d6;
+  color: #884807;
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+.renewal-oppe table { width: 100%; margin-top: 12px; border-collapse: collapse; background: white; }
+.renewal-oppe th, .renewal-oppe td { padding: 8px; text-align: right; border-bottom: 1px solid #d9ebe8; }
+.renewal-oppe th:first-child, .renewal-oppe td:first-child { text-align: left; width: 58%; }
