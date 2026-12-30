@@ -82,6 +82,43 @@ test('applications persist scope, evidence and reviewer; enforce ownership and i
     assert.equal((await decision(reviewer)).status, 403);
     assert.equal((await decision(director)).status, 200);
     const unrelated = await make('unrelated-manager', 'QualityManager');
+    const oppe = (actor, key) => fetch(base + '/' + key + '/oppe?clinician=' + reviewer._id, { headers: headers(actor) });
+    assert.equal((await oppe(director, directed._id)).status, 404);
+    const renew = await post(reviewer, { ...body, applicationType: 'renewal', staffId: outsider._id, assignedApprover: director._id });
+    assert.equal(renew.status, 201);
+    const renewal = await renew.json();
+    const key = renewal._id;
+    assert.deepEqual(await (await oppe(director, key)).json(), []);
+    const Evaluation = require('../models/OppeEvaluation');
+    const fields = { clinician: outsider._id, reviewer: other._id, approver: reviewer._id, createdBy: reviewer._id,
+      period: '2026-Q1', evidence: 'Private raw notes', scope: 'Test clinic', review: 'HOD finding', decision: 'Follow up',
+      status: 'Action open', approvedAt: new Date(), action: 'Audit', due: '2027-01-01', owner: other._id,
+      results: [{ indicator: new mongoose.Types.ObjectId(), name: 'Chart audit', value: 0, target: 95, unit: '%' }] };
+    await Evaluation.create(fields, { ...fields, clinician: reviewer._id }, { ...fields, period: '2026-Q2', status: 'Pending approval', approvedAt: null });
+    await require('../models/OppeSample').create(require('../utils/oppeSamples').sampleEvaluations()[0]);
+    for (const actor of [outsider, reviewer, unrelated, superadmin]) assert.ok([403,404].includes((await oppe(actor, key)).status));
+    const responseOPPE = await oppe(director, key);
+    assert.equal(responseOPPE.status, 200);
+    assert.equal(responseOPPE.headers.get('cache-control'), 'no-store');
+    const list = await responseOPPE.json();
+    assert.equal(list.length, 2);
+    assert.equal(list[0].results[0].value, 0);
+    assert.equal(list[0].owner.employeeName, other.employeeName);
+    assert.equal(list[0].evidence, undefined);
+    assert.equal(list[1].pending, true);
+    assert.equal(list[1].review, undefined);
+    assert.equal(list[1].results, undefined);
+    const { Visibility } = require('../utils/moduleAccess');
+    for (const denied of [['user:oppe:view'], ['user:clinical-privileges:approve'], ['user:clinical-privileges:approveRequest','user:clinical-privileges:rejectRequest']]) {
+      await Visibility.updateOne({ _id: 'workspace' }, { $set: { denied } }, { upsert: true });
+      assert.equal((await oppe(director, key)).status, 403);
+    }
+    await Visibility.updateOne({ _id: 'workspace' }, { $set: { denied: [] } });
+    const model = require('../models/ClinicalPrivilege');
+    await model.updateOne({ _id: key }, { assignedApprover: other._id });
+    assert.equal((await oppe(other, key)).status, 200);
+    await model.updateOne({ _id: key }, { status: 'approved' });
+    assert.equal((await oppe(other, key)).status, 404);
     const assertRecipients = async (recordId, status, approver) => {
       const query = { 'workflow.recordId': recordId, 'workflow.status': status };
       const alert = await Notification.findOne(query);

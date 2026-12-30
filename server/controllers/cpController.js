@@ -93,6 +93,34 @@ exports.getAllPrivileges = async (req, res) => {
   }
 };
 
+// Derive the subject from the pending application, never a caller-provided clinician ID.
+exports.renewalOppe = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const blocked = action => req.actionBlocked?.('clinical-privileges:' + action);
+  if (req.moduleBlocked?.('oppe') || blocked('approve') ||
+      (blocked('approveRequest') && blocked('rejectRequest'))) {
+    return res.status(403).json({ message: 'OPPE viewing and privilege review access are required.' });
+  }
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.sendStatus(404);
+  const request = await ClinicalPrivilege.findOne({
+    _id: req.params.id, applicationType: 'renewal', status: 'pending-approval',
+    assignedApprover: req.user._id, requestedBy: { $ne: req.user._id },
+    staffId: { $ne: req.user._id }
+  }).select('staffId').lean();
+  if (!request?.staffId) return res.sendStatus(404);
+
+  const evaluations = await require('../models/OppeEvaluation').find({ clinician: request.staffId })
+    .select('period department scope status insufficientData results.code results.name results.unit results.value results.target review reviewedAt decision approvedAt action due completion completedAt reviewer approver owner')
+    .populate('reviewer approver owner', 'employeeName -_id')
+    .sort({ approvedAt: -1, updatedAt: -1 }).lean();
+  res.json(evaluations.map(entry => {
+    if (entry.approvedAt && ['Approved', 'Action open', 'Completed'].includes(entry.status)) return entry;
+    // Unfinished reviews should not be presented as signed findings.
+    const { _id, period, department, scope, status } = entry;
+    return { _id, period, department, scope, status, pending: true };
+  }));
+};
+
 exports.applicationOptions = async (req, res) => {
   const users = await User.find({ isActive: { $ne: false }, status: { $nin: ['blocked', 'inactive'] } }).select('employeeName role designation');
   res.json({ approvers: users.filter(user => canReview(user) && String(user._id) !== String(req.user._id)) });
