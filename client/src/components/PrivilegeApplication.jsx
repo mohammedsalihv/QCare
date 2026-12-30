@@ -2,6 +2,7 @@ import Permit from './Permit';
 import { RequiredMark } from './Indicators';
 import PrivilegeWorkflow from './PrivilegeWorkflow';
 import RenewalOppe from './RenewalOppe';
+import SampleRenewal from './SampleRenewal';
 import ApprovalSignatures, { ApprovalSignaturePreview } from './ApprovalSignatures';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
@@ -103,7 +104,9 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
         {step === 2 && <section><h3>Review your application</h3><p><strong>Clinician:</strong> {clinicianName}</p><p><strong>{form.applicationType} · {form.privilegeType} · {form.specialty}</strong></p><p>{form.reason}</p><ul>{procedures.map((p, i) => <li key={i}>{p.name} — {levels[p.level]}</li>)}</ul><p>Requested period: {form.requestedStartDate} to {form.expiryDate}</p><p>Approver: {approvers.find(p => p._id === form.assignedApprover)?.employeeName}</p><p>Documents: {files.map(f => f.name).join(', ') || 'No documents attached'}</p><p>Submission requests approval; it does not grant clinical privileges.</p><footer><button type="button" disabled={busy} onClick={() => setStep(1)}>Back to edit</button><Permit action="add"><button className="pa-primary" type="button" disabled={busy} onClick={submit}>{busy ? 'Submitting…' : 'Submit application'}</button></Permit></footer></section>}
       </form>
     </>}
-    {reviewQueue && <section><h3>Saved applications</h3>{loading ? <p>Loading applications…</p> : !rows.length && <p>No applications found.</p>}
+    {reviewQueue && <section><h3>Saved applications</h3>
+      {(reviewer || role === 'superadmin') && <Permit module="oppe" action="view"><SampleRenewal /></Permit>}
+      {loading ? <p>Loading applications…</p> : !rows.length && <p>No live applications found.</p>}
       {rows.map(row => <article className="pa-application-card" key={row._id}><h4>{row.specialty}</h4><p>Clinician: {row.staffId?.employeeName || 'Not recorded'}</p><PrivilegeWorkflow application={{ ...row, requestedBy: row.requestedBy?.employeeName ? row.requestedBy : (row.requestedBy?._id || row.requestedBy) === user._id ? user : row.requestedBy, assignedApprover: approvers.find(person => person._id === (row.assignedApprover?._id || row.assignedApprover)) || row.assignedApprover }} /><details onToggle={event => {
         if (event.target !== event.currentTarget) return;
         const open = event.currentTarget.open;

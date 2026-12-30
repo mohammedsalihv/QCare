@@ -25,6 +25,7 @@ const applicationUpload = (req, res, next) => {
     next();
   });
 };
+router.use('/privileges/sample-renewal-e', require('./sampleRenewal'));
 router.get('/privileges/options', protect, controller.applicationOptions);
 router.get('/privileges/mine', protect, controller.myApplications);
 router.get('/privileges/:id/oppe', protect, reviewerOnly, controller.renewalOppe);
