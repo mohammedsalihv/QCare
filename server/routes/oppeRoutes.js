@@ -1,4 +1,5 @@
 const router = require('express').Router();
+const applyTransition = require('../utils/oppeTransition');
 const Evaluation = require('../models/OppeEvaluation');
 const Sample = require('../models/OppeSample');
 const TestAccount = require('../models/OppeTestAccount');
@@ -189,33 +190,15 @@ router.patch(['/samples/:id', '/:id'], async (req, res) => {
   if (practice && row.__v !== req.body.version) return fail(res, 'Sample changed. Refresh to continue.', 409);
   if (row.status !== status) return fail(res, 'This step is already closed or not yet available.', 409);
   if (!validNote(note)) return fail(res, 'Enter a note up to 2,000 characters.');
-  if (command === 'review') {
-    row.review = note.trim();
-    row.reviewedAt = new Date();
-    row.status = 'Pending approval';
-  } else if (command === 'return') {
-    row.returns.push({ review: row.review, reason: note.trim(), at: new Date() });
-    row.review = undefined;
-    row.reviewedAt = undefined;
-    row.status = 'HOD review';
-  } else if (command === 'approve') {
-    if (row.insufficientData || action || owner || due) {
-      if (!validNote(action) || !id(owner) || typeof due !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(due)
-        || !Number.isFinite(Date.parse(due)) || new Date(due).toISOString().slice(0, 10) !== due)
-        return fail(res, 'Provide a follow-up action, owner and valid due date.');
-      if (practice ? !await eligible(owner, ['edit', 'complete']) : !await User.exists({ _id: owner, ...active }))
-        return fail(res, 'Select an active action owner with completion access.');
-      Object.assign(row, { action: action.trim(), owner, due });
-    }
-    if (!practice) appendSignature(row, req.user, 'OPPE approval');
-    row.decision = note.trim();
-    row.approvedAt = new Date();
-    row.status = row.action ? 'Action open' : 'Approved';
-  } else {
-    row.completion = note.trim();
-    row.completedAt = new Date();
-    row.status = 'Completed';
+  if (command === 'approve' && (row.insufficientData || action || owner || due)) {
+    if (!validNote(action) || !id(owner) || typeof due !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(due)
+      || !Number.isFinite(Date.parse(due)) || new Date(due).toISOString().slice(0, 10) !== due)
+      return fail(res, 'Provide a follow-up action, owner and valid due date.');
+    if (practice ? !await eligible(owner, ['edit', 'complete']) : !await User.exists({ _id: owner, ...active }))
+      return fail(res, 'Select an active action owner with completion access.');
   }
+  if (!practice && command === 'approve') appendSignature(row, req.user, 'OPPE approval');
+  applyTransition(row, { command, note, action, owner, due });
   if (practice) recordStep(req, row, command);
   await row.save();
   res.json({ _id: row._id });

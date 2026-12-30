@@ -245,7 +245,7 @@ export default function Oppe() {
           const sample = samples.includes(row);
           const saveSample = payload => save(payload, null, row);
           return <details key={row._id}>
-            <summary><strong>{staff(row.clinician)}{sample && <small className="op-tag">Sample</small>}</strong>
+            <summary><strong>{staff(row.clinician)}{(sample || row.testOnly) && <small className="op-tag">{sample ? 'Sample' : 'Test only'}</small>}</strong>
               <span>{row.department}</span><span>{row.period}</span><ReviewStatus value={statusLabel(row)} /></summary>
             <div className="op-detail">
               <OppeFindings row={row} sample={sample} />

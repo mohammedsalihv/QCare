@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 
 const clinicalPrivilegeSchema = new mongoose.Schema({
+  testEvaluation: { type: mongoose.Schema.Types.ObjectId, ref: 'OppeEvaluation', immutable: true },
   staffId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   specialty: { type: String, required: true },
   applicationType: { type: String, enum: ['new', 'renewal', 'extension'], default: 'new' },

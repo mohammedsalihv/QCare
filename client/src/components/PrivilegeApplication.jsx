@@ -114,16 +114,18 @@ export default function PrivilegeApplication({ reviewQueue = false }) {
         if (event.target !== event.currentTarget) return;
         const open = event.currentTarget.open;
         setExpanded(previous => ({ ...previous, [row._id]: open }));
-      }}><summary>View application details</summary>
+      }}><summary>{row.testEvaluation ? 'View test renewal as approver' : 'View application details'}</summary>
+        {row.testEvaluation && <p><strong>Test only · Read-only approver preview.</strong> All identities and findings are fictional. No clinical privileges can be granted.</p>}
         <p>{row.applicationType || 'Application'} · {row.privilegeType}</p>
         <PrivilegeSummary row={row} />
         <p><strong>Supporting documents:</strong> {!row.supportingDocuments?.length && 'None attached'}</p>{row.supportingDocuments?.map(d => <button type="button" key={d._id} onClick={() => download(row, d)}>{d.name}</button>)}
-        {expanded[row._id] && reviewer && row.applicationType === 'renewal' && row.status === 'pending-approval' &&
-          row.assignedApprover?._id === user._id && row.staffId?._id !== user._id &&
-          (row.requestedBy?._id || row.requestedBy) !== user._id && <RenewalOppe applicationId={row._id} />}
+        {expanded[row._id] && row.applicationType === 'renewal' && row.status === 'pending-approval' &&
+          (row.testEvaluation ? role === 'superadmin' : reviewer && row.assignedApprover?._id === user._id &&
+            row.staffId?._id !== user._id && (row.requestedBy?._id || row.requestedBy) !== user._id) &&
+          <RenewalOppe applicationId={row._id} />}
         <ApprovalSignatures entries={row.approvalSignatures} />
         {row.reviewNotes && <p><strong>Reviewer notes:</strong> {row.reviewNotes}</p>}
-        {reviewQueue && reviewer && row.status === 'pending-approval' && row.staffId?._id !== user._id && (row.requestedBy?._id || row.requestedBy) !== user._id && (!row.assignedApprover || row.assignedApprover?._id === user._id) && <div><ApprovalSignaturePreview /><label>Review notes (required to reject)<textarea value={notes[row._id] || ''} onChange={e => setNotes({ ...notes, [row._id]: e.target.value })} /></label><footer><Permit action="rejectRequest"><button type="button" className="sf-reject" disabled={busy} onClick={() => decide(row, 'reject')}>Reject application</button></Permit><Permit action="approveRequest"><button type="button" className="pa-primary" disabled={busy} onClick={() => decide(row, 'approve')}>Approve requested scope</button></Permit></footer></div>}
+        {!row.testEvaluation && reviewQueue && reviewer && row.status === 'pending-approval' && row.staffId?._id !== user._id && (row.requestedBy?._id || row.requestedBy) !== user._id && (!row.assignedApprover || row.assignedApprover?._id === user._id) && <div><ApprovalSignaturePreview /><label>Review notes (required to reject)<textarea value={notes[row._id] || ''} onChange={e => setNotes({ ...notes, [row._id]: e.target.value })} /></label><footer><Permit action="rejectRequest"><button type="button" className="sf-reject" disabled={busy} onClick={() => decide(row, 'reject')}>Reject application</button></Permit><Permit action="approveRequest"><button type="button" className="pa-primary" disabled={busy} onClick={() => decide(row, 'approve')}>Approve requested scope</button></Permit></footer></div>}
       </details></article>)}
     </section>}
   </div>;

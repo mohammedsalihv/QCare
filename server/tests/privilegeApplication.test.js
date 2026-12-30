@@ -147,6 +147,23 @@ test('applications persist scope, evidence and reviewer; enforce ownership and i
     assert.equal((await (await exercise(superadmin)).json()).status, 'rejected');
     assert.equal(await model.countDocuments(), before);
     assert.equal((await model.findById(key)).status, 'approved');
+    const seed = require('../scripts/seedOppeRenewalTest');
+    await require('../models/KPIIndicator').collection.insertOne({ indicatorCode: 'WT008', indicatorName: 'Door to doctor',
+      reportingYear: 2026, reportingPeriod: 'Q4', target: 90, unit: '%', calculationRule: { preset: 'WT008' } });
+    const testCase = await seed();
+    assert.deepEqual(await seed(), testCase);
+    const testRow = await Evaluation.findById(testCase.evaluation);
+    assert(testRow.reviewedAt && testRow.approvedAt && testRow.completedAt && !testRow.approvalSignatures?.length);
+    assert.equal(await User.countDocuments({ authSource: 'oppe-exercise', isActive: false, status: 'blocked' }), 4);
+    assert.equal((await oppe(director, testCase.renewal)).status, 404);
+    const preview = await (await oppe(superadmin, testCase.renewal)).json();
+    assert.equal(preview.length, 1);
+    assert.equal(preview[0].status, 'Completed');
+    assert.equal(preview[0].results[0].value, 85);
+    assert.match(preview[0].completion, /95%/);
+    assert.equal((await fetch(base + '/' + testCase.renewal + '/approve', { method: 'PUT', headers: headers(director) })).status, 403);
+    await require('../utils/syncWorkflowNotifications')();
+    assert.equal(await Notification.countDocuments({ 'workflow.recordId': String(testCase.renewal) }), 0);
     const assertRecipients = async (recordId, status, approver) => {
       const query = { 'workflow.recordId': recordId, 'workflow.status': status };
       const alert = await Notification.findOne(query);
