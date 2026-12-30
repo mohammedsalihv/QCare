@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import SampleFindings, { SampleStatus } from './SampleFindings';
 import { getAuthConfig } from '../utils/authConfig';
 import './RenewalOppe.css';
 
@@ -52,10 +53,10 @@ export default function RenewalOppe({ applicationId }) {
       {!approved.length ? <p className="oppe-alert">No approved OPPE results are available for this clinician.</p>
         : <p>Check that the evaluation period and scope cover the requested procedures. The most recently approved review appears first.</p>}
       {approved.map((entry, index) => <details key={entry._id} open={index === 0 || entry.status === 'Action open'}>
-        <summary><strong>{entry.period} · {entry.department} · {entry.scope}</strong>
-          <span className={entry.status === 'Action open' ? 'oppe-alert' : ''}>{entry.status}</span>
+        <summary><strong>{entry.period} · {!entry.code && entry.department + ' · '}{entry.scope}</strong>
+          {entry.code ? <SampleStatus value={entry.status} /> : <span className={entry.status === 'Action open' ? 'oppe-alert' : ''}>{entry.status}</span>}
         </summary>
-        <Findings entry={entry} />
+        {entry.code ? <SampleFindings row={entry} renewal /> : <Findings entry={entry} />}
       </details>)}
       {records.filter(entry => entry.pending).map(entry => <p className="oppe-alert" key={entry._id}>
         {entry.period} · {entry.scope} · {entry.status} — results awaiting approval

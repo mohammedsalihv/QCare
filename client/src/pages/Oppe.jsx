@@ -4,6 +4,7 @@ import axios from 'axios';
 import { ClipboardCheck, Plus, RefreshCw } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
 import { StatusBadge } from '../components/Indicators';
+import SampleFindings, { SampleStatus } from '../components/SampleFindings';
 import Select from '../components/Select';
 import UserSelect from '../components/UserSelect';
 import { getAuthConfig } from '../utils/authConfig';
@@ -128,6 +129,7 @@ function WorkflowForm({ row, actor, save, busy, sample = false, allowed, testers
 }
 
 function Details({ row, children }) {
+  if (row.code) return <div className="op-detail"><SampleFindings row={row} />{children}</div>;
   return <div className="op-detail">
     <p>Submitted by {row.code && !row.createdBy ? 'Training scenario' : staff(row.createdBy)} · HOD {row.reviewer ? staff(row.reviewer) : 'Unassigned'} · Approver {row.approver ? staff(row.approver) : 'Unassigned'}</p>
     <p><strong>Scope</strong> · {row.scope}</p>
@@ -266,11 +268,11 @@ export default function Oppe() {
           const saveSample = payload => save(payload, null, row);
           return <details key={row._id}>
             <summary><strong>{staff(row.clinician)}{sample && <small className="op-tag">Sample</small>}</strong>
-              <span>{row.department}</span><span>{row.period}</span><StatusBadge value={statusLabel(row)} /></summary>
+              <span>{row.department}</span><span>{row.period}</span>{sample ? <SampleStatus value={statusLabel(row)} /> : <StatusBadge value={statusLabel(row)} />}</summary>
             <Details row={row}>
               {sample ? <>
-                <p>Training only · Use fictional notes. No clinical signature is applied.</p>
-                {row.history?.map(item => <p key={item._id}>{actions[item.command]} · {item.actor ? staff(item.actor) : 'Initial setup'}
+                <p className="sf-training">Training only · Use fictional notes. No clinical signature is applied.</p>
+                {row.history?.map(item => <p className="sf-history" key={item._id}><strong>{actions[item.command]}</strong> · {item.actor ? staff(item.actor) : 'Initial setup'}
                   {item.simulatedAs && ' testing as ' + staff(item.simulatedAs)} · {new Date(item.at).toLocaleString('en-GB', { timeZone: 'Asia/Dubai' })} UAE</p>)}
                 {(data.allowed?.assign ?? data.canCreate) && !['Approved', 'Completed'].includes(row.status) && <SampleAssignment row={row} save={saveSample} busy={busy} testers={testers} />}
                 <WorkflowForm sample row={row} actor={data.actor} save={saveSample} busy={busy} allowed={data.allowed} testers={testers} />
