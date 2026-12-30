@@ -8,6 +8,7 @@ const AuditLog = require('../models/AuditLog');
 const { auditEntry } = require('../utils/privilegeAudit');
 const { applicationData, canRead, canReview } = require('../utils/privilegeApplication');
 const mongoose = require('mongoose');
+const TestDecision = require('../models/TestRenewalDecision');
 
 // --- Clinical Privileges ---
 
@@ -33,7 +34,7 @@ exports.requestPrivileges = async (req, res) => {
 exports.approvePrivileges = async (req, res) => {
   try {
     const privilege = await ClinicalPrivilege.findById(req.params.id);
-    if (privilege?.testEvaluation) return res.status(403).json({ message: 'Training renewals are read-only.' });
+    if (privilege?.testEvaluation) return res.status(403).json({ message: 'Use the test decision controls for training renewals.' });
     if (!privilege) return res.status(404).json({message:'Privilege request not found'});
     if ([privilege.staffId, privilege.requestedBy].some(id => String(id) === String(req.user._id))) return res.status(403).json({ message: 'An independent reviewer must decide this application.' });
     if (privilege.assignedApprover && String(privilege.assignedApprover) !== String(req.user._id)) return res.status(403).json({ message: 'This application is assigned to another approver.' });
@@ -87,10 +88,51 @@ exports.getAllPrivileges = async (req, res) => {
       .populate('staffId', 'employeeName employeeId specialty')
       .populate('approvedBy', 'employeeName')
       .populate('assignedApprover', 'employeeName designation role').populate('requestedBy reviewedBy', 'employeeName')
-      .sort({ status: 1 });
+      .sort({ status: 1 }).lean();
+    const ids = privileges.filter(row => row.testEvaluation).map(row => row._id);
+    if (ids.length) {
+      res.set('Cache-Control', 'no-store');
+      const decisions = await TestDecision.find({ reviewer: req.user._id, renewal: { $in: ids } })
+        .select('renewal status reviewedAt reviewNotes -_id').lean();
+      for (const row of privileges) {
+        if (row.testEvaluation) row.practice = decisions.find(item => item.renewal.equals(row._id));
+      }
+    }
     res.json(privileges);
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+exports.practiceRenewal = async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.user.role !== 'SuperAdmin' || req.moduleBlocked?.('oppe')) return res.sendStatus(403);
+  const { decision, reviewNotes = '' } = req.body || {};
+  if (!['approve', 'reject', 'reset'].includes(decision) || typeof reviewNotes !== 'string' ||
+      reviewNotes.length > 2000 || (decision === 'reject' && !reviewNotes.trim()))
+    return res.status(400).json({ message: 'Select a test decision and include a reason for rejection.' });
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.sendStatus(404);
+  const renewal = await ClinicalPrivilege.findOne({
+    _id: req.params.id, applicationType: 'renewal', status: 'pending-approval',
+    testEvaluation: { $exists: true, $ne: null }
+  }).select('staffId testEvaluation').lean();
+  if (!renewal || !await require('../models/OppeEvaluation').exists({
+    _id: renewal.testEvaluation, clinician: renewal.staffId, testOnly: true, status: 'Completed'
+  })) return res.sendStatus(404);
+
+  const reset = decision === 'reset';
+  const filter = { _id: req.user._id + ':' + renewal._id };
+  if (!reset) filter.status = 'pending-approval';
+  try {
+    const saved = await TestDecision.findOneAndUpdate(filter, { $set: {
+      reviewer: req.user._id, renewal: renewal._id,
+      status: reset ? 'pending-approval' : decision === 'approve' ? 'approved' : 'rejected',
+      reviewNotes: reset ? '' : reviewNotes.trim(), reviewedAt: reset ? null : new Date()
+    } }, { upsert: true, runValidators: true, returnDocument: 'after' });
+    res.json({ status: saved.status, reviewedAt: saved.reviewedAt, reviewNotes: saved.reviewNotes });
+  } catch (error) {
+    if (error.code === 11000) return res.status(409).json({ message: 'Test already decided. Refresh and reset to try again.' });
+    throw error;
   }
 };
 

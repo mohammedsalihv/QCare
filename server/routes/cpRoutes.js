@@ -37,6 +37,7 @@ router.route('/privileges')
   .post(protect, applicationUpload, requestPrivileges)
   .get(protect, portfolioAccess, getAllPrivileges);
 
+router.put('/privileges/:id/test/approve', protect, controller.practiceRenewal);
 router.put('/privileges/:id/approve', protect, reviewerOnly, approvePrivileges);
 router.get('/privileges/staff/:staffId', protect, getStaffPrivileges);
 
