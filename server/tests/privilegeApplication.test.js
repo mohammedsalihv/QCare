@@ -93,7 +93,7 @@ test('applications persist scope, evidence and reviewer; enforce ownership and i
     const fields = { clinician: outsider._id, reviewer: other._id, approver: reviewer._id, createdBy: reviewer._id,
       period: '2026-Q1', evidence: 'Private raw notes', scope: 'Test clinic', review: 'HOD finding', decision: 'Follow up',
       status: 'Action open', approvedAt: new Date(), action: 'Audit', due: '2027-01-01', owner: other._id,
-      results: [{ indicator: new mongoose.Types.ObjectId(), name: 'Chart audit', value: 0, target: 95, unit: '%' }] };
+      results: [{ indicator: new mongoose.Types.ObjectId(), name: 'Chart audit', value: 0, target: 95, unit: '%', targetDirection: 'higher', targetStrict: false }] };
     await Evaluation.create(fields, { ...fields, clinician: reviewer._id }, { ...fields, period: '2026-Q2', status: 'Pending approval', approvedAt: null });
     await require('../models/OppeSample').create(require('../utils/oppeSamples').sampleEvaluations()[0]);
     for (const actor of [outsider, reviewer, unrelated, superadmin]) assert.ok([403,404].includes((await oppe(actor, key)).status));
@@ -103,6 +103,8 @@ test('applications persist scope, evidence and reviewer; enforce ownership and i
     const list = await responseOPPE.json();
     assert.equal(list.length, 2);
     assert.equal(list[0].results[0].value, 0);
+    assert.equal(list[0].results[0].targetDirection, 'higher');
+    assert.equal(list[0].results[0].targetStrict, false);
     assert.equal(list[0].owner.employeeName, other.employeeName);
     assert.equal(list[0].evidence, undefined);
     assert.equal(list[1].pending, true);

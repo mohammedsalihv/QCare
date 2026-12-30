@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { ClipboardCheck, Plus, RefreshCw } from 'lucide-react';
 import DashboardLayout from '../components/DashboardLayout';
-import { StatusBadge } from '../components/Indicators';
-import SampleFindings, { SampleStatus } from '../components/SampleFindings';
+import OppeFindings, { ReviewStatus } from '../components/OppeFindings';
 import Select from '../components/Select';
 import UserSelect from '../components/UserSelect';
 import { getAuthConfig } from '../utils/authConfig';
@@ -128,27 +127,6 @@ function WorkflowForm({ row, actor, save, busy, sample = false, allowed, testers
     </fieldset></form>;
 }
 
-function Details({ row, children }) {
-  if (row.code) return <div className="op-detail"><SampleFindings row={row} />{children}</div>;
-  return <div className="op-detail">
-    <p>Submitted by {row.code && !row.createdBy ? 'Training scenario' : staff(row.createdBy)} · HOD {row.reviewer ? staff(row.reviewer) : 'Unassigned'} · Approver {row.approver ? staff(row.approver) : 'Unassigned'}</p>
-    <p><strong>Scope</strong> · {row.scope}</p>
-    <p><strong>Evidence and peer feedback</strong> · {row.evidence}</p>
-    {row.insufficientData ? <p><strong>Insufficient case volume</strong> · Follow-up required at approval.</p> : <table>
-      <thead><tr><th>Indicator</th><th>Actual</th><th>Target</th></tr></thead>
-      <tbody>{row.results.map(r => <tr key={r.code}><td>{r.code} · {r.name}</td><td>{r.value ?? 'Pending'} {r.unit}</td><td>{r.target ?? '—'} {r.unit}</td></tr>)}</tbody>
-    </table>}
-    {row.returns?.map(item => <div key={item._id}><p>Previous assessment · {item.review}</p>
-      <p><strong>Returned for review</strong> · {item.reason}</p></div>)}
-    {row.review && <p><strong>HOD review</strong> · {row.review}</p>}
-    {!!row.approvalSignatures?.length && <ApprovalSignatures entries={row.approvalSignatures} />}
-    {row.decision && <p><strong>Approval</strong> · {row.decision}</p>}
-    {row.action && <p><strong>Action for {row.owner ? staff(row.owner) : row.completion ? 'Sample audit lead' : 'Unassigned owner'} · Due {row.due}</strong><br/>{row.action}</p>}
-    {row.completion && <p><strong>Completion</strong> · {row.completion}</p>}
-    {children}
-  </div>;
-}
-
 function SampleAssignment({ row, save, busy, testers }) {
   const [reviewer, review] = useState(row.reviewer?._id || '');
   const [approver, approve] = useState(row.approver?._id || '');
@@ -268,8 +246,10 @@ export default function Oppe() {
           const saveSample = payload => save(payload, null, row);
           return <details key={row._id}>
             <summary><strong>{staff(row.clinician)}{sample && <small className="op-tag">Sample</small>}</strong>
-              <span>{row.department}</span><span>{row.period}</span>{sample ? <SampleStatus value={statusLabel(row)} /> : <StatusBadge value={statusLabel(row)} />}</summary>
-            <Details row={row}>
+              <span>{row.department}</span><span>{row.period}</span><ReviewStatus value={statusLabel(row)} /></summary>
+            <div className="op-detail">
+              <OppeFindings row={row} sample={sample} />
+              {!!row.approvalSignatures?.length && <ApprovalSignatures entries={row.approvalSignatures} />}
               {sample ? <>
                 <p className="sf-training">Training only · Use fictional notes. No clinical signature is applied.</p>
                 {row.history?.map(item => <p className="sf-history" key={item._id}><strong>{actions[item.command]}</strong> · {item.actor ? staff(item.actor) : 'Initial setup'}
@@ -277,7 +257,7 @@ export default function Oppe() {
                 {(data.allowed?.assign ?? data.canCreate) && !['Approved', 'Completed'].includes(row.status) && <SampleAssignment row={row} save={saveSample} busy={busy} testers={testers} />}
                 <WorkflowForm sample row={row} actor={data.actor} save={saveSample} busy={busy} allowed={data.allowed} testers={testers} />
               </> : <WorkflowForm row={row} actor={data.actor} save={save} busy={busy} />}
-            </Details>
+            </div>
           </details>;
         })}
       </div>
