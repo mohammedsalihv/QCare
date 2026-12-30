@@ -110,7 +110,7 @@ exports.renewalOppe = async (req, res) => {
   if (!request?.staffId) return res.sendStatus(404);
 
   const evaluations = await require('../models/OppeEvaluation').find({ clinician: request.staffId })
-    .select('period department scope status insufficientData results.code results.name results.unit results.value results.target review reviewedAt decision approvedAt action due completion completedAt reviewer approver owner')
+    .select('period department scope status insufficientData results.code results.name results.unit results.value results.target results.targetDirection results.targetStrict review reviewedAt decision approvedAt action due completion completedAt reviewer approver owner')
     .populate('reviewer approver owner', 'employeeName -_id')
     .sort({ approvedAt: -1, updatedAt: -1 }).lean();
   res.json(evaluations.map(entry => {

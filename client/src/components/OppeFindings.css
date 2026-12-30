@@ -15,6 +15,7 @@
   gap: 12px;
 }
 .sf-people { font-weight: 650; }
+.pa-application-card .sf-context { overflow-wrap: anywhere; margin-bottom: 12px; }
 .sf-report small, .sf-context small {
   display: block;
   font-size: 11px;
@@ -25,9 +26,9 @@
   margin-bottom: 3px;
 }
 .sf-measure {
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.3fr);
   align-items: center;
-  gap: clamp(12px, 3vw, 42px);
+  gap: 12px;
   padding: 14px 16px;
   background: white;
   border: 1px solid #cfdee5;
@@ -36,7 +37,7 @@
 }
 .sf-measure strong { font-size: 16px; font-weight: 700; }
 .sf-measure b { font-size: 24px; color: var(--ink); line-height: 1.2; }
-.oppe .sf-status, .pa-training .sf-status {
+.oppe .sf-status, .pa-application-card .sf-status {
   display: inline-flex;
   align-items: center;
   width: fit-content;
@@ -49,7 +50,7 @@
   gap: 7px;
 }
 .sf-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
-.sf-measure .sf-status { --ink: inherit; --wash: inherit; }
+.sf-measure .sf-status { max-width: 100%; --ink: inherit; --wash: inherit; }
 .sf-context { padding: 6px 2px; white-space: pre-line; }
 .sf-note { background: white; border-left: 3px solid var(--ink); border-radius: 5px 10px 10px 5px; padding: 11px 14px; white-space: pre-line; }
 .sf-note + .sf-note { margin-top: 6px; }
@@ -63,11 +64,12 @@
 .oppe .op-detail .sf-training { font-size: 13px; color: #774210; font-weight: 600; }
 .oppe .op-detail .sf-history { font-size: 13px; margin: 4px 0; }
 .oppe .sf-history strong { font-weight: 700; color: #155b61; }
-.pa-training .sf-head { display:flex; align-items:center; flex-wrap:wrap; gap: 10px; margin: 6px 0 14px; }
-.pa-training .sf-head strong { font-size: 17px; font-weight: 700; }
-.privilege-application .pa-training footer .sf-reject { color: #a52b45; border-color: #e6a6b3; }
-.privilege-application .pa-training footer .sf-reject:hover { background: #ffebef; }
-@media(max-width: 760px) {
+.pa-application-card .sf-head { display:flex; align-items:center; flex-wrap:wrap; gap: 10px; margin: 6px 0 14px; }
+.pa-application-card .sf-head strong { font-size: 17px; font-weight: 700; }
+.privilege-application .pa-application-card footer .sf-reject { color: #a52b45; border-color: #e6a6b3; }
+.privilege-application .pa-application-card footer .sf-reject:hover { background: #ffebef; }
+.sf-report { container-type: inline-size; }
+@container (max-width: 580px) {
   .sf-measure { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; padding: 12px; }
   .sf-measure > :first-child, .sf-measure .sf-status { grid-column: 1/-1; }
   .sf-note small { margin: 0; width: 100%; }

@@ -13,6 +13,7 @@ const schema = new Schema({
     _id: false,
     indicator: { type: Schema.Types.ObjectId, ref: 'KPIIndicator', required: true },
     code: String, name: String, unit: String, target: Number,
+    targetDirection: { type: String, enum: ['higher', 'lower'] }, targetStrict: Boolean,
     value: { type: Number, required: true }
   }],
   status: { type: String, enum: ['HOD review', 'Pending approval', 'Approved', 'Action open', 'Completed'], default: 'HOD review' },

@@ -20,7 +20,7 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
     return query(filter._id.$in.map(_id => ({ _id, department: 'Test' })));
   });
   t.mock.method(User, 'exists', filter => filter._id === owner);
-  t.mock.method(Indicator, 'find', () => query([{ _id: indicator, indicatorCode: 'K', indicatorName: 'Measure', target: 90 }]));
+  t.mock.method(Indicator, 'find', () => query([{ _id: indicator, indicatorCode: 'K', indicatorName: 'Measure', target: 90, calculationRule: { targetDirection: 'lower', targetStrict: true } }]));
   let row;
   t.mock.method(Evaluation, 'create', async fields => {
     if (row) throw Object.assign(new Error(), { code: 11000 });
@@ -60,7 +60,7 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   assert.equal(await request(other, undefined, 'GET'), 200);
   assert.deepEqual(visibility.$or, [{ reviewer: other }, { approver: other }, { owner: other }]);
   assert.deepEqual(sampleFilter, visibility);
-  const body = { clinician, reviewer, approver, period: '2026-Q3', results: [{ indicator, value: 0, target: 42 }], status: 'Approved' };
+  const body = { clinician, reviewer, approver, period: '2026-Q3', results: [{ indicator, value: 0, target: 42, targetDirection: 'higher' }], status: 'Approved' };
   Object.assign(body, { scope: 'Clinic • Procedure', evidence: 'Peer feedback and 10 charts' });
   assert.equal(await request(other, body), 403);
   assert.equal(await request(manager, { ...body, evidence: ' ' }), 400);
@@ -76,6 +76,8 @@ test('OPPE uses staff and indicator masters, enforces assigned workflow and prev
   assert.equal(await request(manager, { ...body, results: [] }), 400);
   assert.equal(await request(manager, body), 201);
   assert.equal(row.results[0].target, 90);
+  assert.equal(row.results[0].targetDirection, 'lower');
+  assert.equal(row.results[0].targetStrict, true);
   assert.equal(row.status, 'HOD review');
   assert.equal(await request(manager, body), 409);
   const step = (actor, command, extra) => request(actor, { command, note: 'Recorded', ...extra }, 'PATCH');

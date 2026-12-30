@@ -14,6 +14,7 @@ const id = value => typeof value === 'string' && /^[a-f0-9]{24}$/.test(value);
 const validNote = value => typeof value === 'string' && value.trim() && value.length <= 2000;
 const active = { isActive: { $ne: false }, status: { $nin: ['blocked', 'inactive'] } };
 const fail = (res, message, status = 400) => res.status(status).json({ message });
+const { getPreset } = require('../utils/waitingTime');
 const indicatorFields = 'indicatorCode indicatorName unit target reportingYear reportingPeriod';
 
 const { appendSignature } = require('../utils/approvalSignature');
@@ -101,12 +102,16 @@ router.post('/', async (req, res) => {
     return fail(res, 'Enter 1–50 numeric results or mark insufficient data without results.');
   const staff = await User.find({ _id: { $in: people }, ...active }).select('department').lean();
   if (staff.length !== 3) return fail(res, 'Choose active staff from the directory.');
-  const definitions = insufficientData ? [] : await Indicator.find({ _id: { $in: results.map(r => r.indicator) } }).select(indicatorFields).lean();
+  const definitions = insufficientData ? [] : await Indicator.find({ _id: { $in: results.map(r => r.indicator) } }).select(indicatorFields +
+    ' calculationRule.preset calculationRule.targetDirection calculationRule.targetStrict importRule.preset importRule.targetDirection').lean();
   if (new Set(definitions.map(d => d.indicatorCode)).size !== results.length)
     return fail(res, 'Choose existing indicators without duplicates.');
   const measures = results.map(({ indicator, value }) => {
     const d = definitions.find(item => String(item._id) === indicator);
-    return { indicator, value, code: d.indicatorCode, name: d.indicatorName, unit: d.unit, target: d.target };
+    const rule = getPreset(d.calculationRule?.preset || d.importRule?.preset) || d.calculationRule;
+    const direction = rule?.targetDirection || d.importRule?.targetDirection;
+    return { indicator, value, code: d.indicatorCode, name: d.indicatorName, unit: d.unit, target: d.target,
+      targetDirection: direction === 'lower' ? 'lower' : 'higher', targetStrict: rule?.targetStrict === true };
   });
   const department = staff.find(s => String(s._id) === clinician).department;
   const row = await Evaluation.create({ clinician, reviewer, approver, period, department,

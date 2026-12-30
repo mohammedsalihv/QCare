@@ -4,7 +4,7 @@ import { getAuthConfig } from '../utils/authConfig';
 import PrivilegeWorkflow from './PrivilegeWorkflow';
 import RenewalOppe from './RenewalOppe';
 import Permit from './Permit';
-import { SampleStatus } from './SampleFindings';
+import PrivilegeSummary, { PrivilegeHeading } from './PrivilegeSummary';
 
 const url = '/api/cp/privileges/sample-renewal-e';
 
@@ -46,19 +46,15 @@ export default function SampleRenewal() {
   const pending = row.status === 'pending-approval';
   return <article className="pa-application-card pa-training">
     <h4>Sample renewal · {row.specialty} · SAMPLE-E</h4>
-    <div className="sf-head"><strong>{row.staffId.employeeName}</strong>
-      <SampleStatus value={pending ? 'Awaiting approval' : row.status === 'approved' ? 'Approved' : 'Rejected'} />
-    </div>
+    <PrivilegeHeading row={row} />
     <details open={opened} onToggle={event => {
       if (event.target === event.currentTarget) setOpened(event.currentTarget.open);
     }}>
       <summary>View application details as approver</summary>
       <p><strong>Training only.</strong> Your decision is saved separately. It cannot grant privileges, sign documents or notify staff. Use fictional notes only.</p>
       <PrivilegeWorkflow application={row} />
-      <p><strong>Reason:</strong> {row.reason}</p>
-      <div className="sf-context"><div><small>Requested dates</small>{row.requestedStartDate} to {row.expiryDate}</div>
-        <div><small>Independent practice</small>{row.procedures[0].name}</div></div>
-      {opened && <RenewalOppe applicationId={row._id} />}
+      <PrivilegeSummary row={row} />
+      {opened && <RenewalOppe sample applicationId={row._id} />}
       {error && <p role="alert">{error}</p>}
       {pending ? <>
         <label>Review notes (required to reject)<textarea maxLength={2000} value={notes} onChange={e => setNotes(e.target.value)} /></label>
