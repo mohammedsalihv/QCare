@@ -119,6 +119,32 @@ test('applications persist scope, evidence and reviewer; enforce ownership and i
     assert.equal((await oppe(other, key)).status, 200);
     await model.updateOne({ _id: key }, { status: 'approved' });
     assert.equal((await oppe(other, key)).status, 404);
+    const sampleUrl = base + '/sample-renewal-e';
+    const exercise = actor => fetch(sampleUrl, { headers: headers(actor) });
+    const practice = (actor, decision, reviewNotes = '') => fetch(sampleUrl + '/approve', {
+      method: 'PUT', headers: { ...headers(actor), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ decision, reviewNotes, staffId: outsider._id })
+    });
+    assert.equal((await exercise(superadmin)).status, 404);
+    const sample = await require('../models/OppeSample').create(require('../utils/oppeSamples').sampleEvaluations()[4]);
+    const before = await model.countDocuments();
+    assert.equal((await exercise(outsider)).status, 403);
+    assert.equal((await practice(outsider, 'approve')).status, 403);
+    assert.equal((await (await exercise(superadmin)).json()).status, 'pending-approval');
+    const linked = await (await fetch(sampleUrl + '/oppe', { headers: headers(director) })).json();
+    assert.equal(linked.length, 1);
+    assert.equal(linked[0]._id, String(sample._id));
+    assert.equal(linked[0].results[0].value, 90);
+    assert.equal((await practice(superadmin, 'reject')).status, 400);
+    assert.equal((await practice(superadmin, 'approve', 'Reviewed sample')).status, 200);
+    assert.equal((await practice(superadmin, 'reject', 'Duplicate')).status, 409);
+    assert.equal((await (await exercise(superadmin)).json()).reviewNotes, 'Reviewed sample');
+    assert.equal((await (await exercise(director)).json()).status, 'pending-approval');
+    assert.equal((await practice(superadmin, 'reset')).status, 200);
+    assert.equal((await practice(superadmin, 'reject', 'Sample reason')).status, 200);
+    assert.equal((await (await exercise(superadmin)).json()).status, 'rejected');
+    assert.equal(await model.countDocuments(), before);
+    assert.equal((await model.findById(key)).status, 'approved');
     const assertRecipients = async (recordId, status, approver) => {
       const query = { 'workflow.recordId': recordId, 'workflow.status': status };
       const alert = await Notification.findOne(query);

@@ -1,3 +1,12 @@
+.privilege-application .pa-training {
+  margin: 16px 0;
+  padding: 18px;
+  background: #fffaf0;
+  border: 1px solid #ebd5a8;
+  border-left: 4px solid #bc7517;
+  border-radius: 14px;
+}
+.privilege-application .pa-training > details > summary { color: #115e59; font-weight: 600; }
 .privilege-application .renewal-oppe {
   margin: 20px 0;
   padding: clamp(12px, 2vw, 22px);
