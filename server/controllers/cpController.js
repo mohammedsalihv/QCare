@@ -33,6 +33,7 @@ exports.requestPrivileges = async (req, res) => {
 exports.approvePrivileges = async (req, res) => {
   try {
     const privilege = await ClinicalPrivilege.findById(req.params.id);
+    if (privilege?.testEvaluation) return res.status(403).json({ message: 'Training renewals are read-only.' });
     if (!privilege) return res.status(404).json({message:'Privilege request not found'});
     if ([privilege.staffId, privilege.requestedBy].some(id => String(id) === String(req.user._id))) return res.status(403).json({ message: 'An independent reviewer must decide this application.' });
     if (privilege.assignedApprover && String(privilege.assignedApprover) !== String(req.user._id)) return res.status(403).json({ message: 'This application is assigned to another approver.' });
@@ -82,7 +83,7 @@ exports.getStaffPrivileges = async (req, res) => {
 
 exports.getAllPrivileges = async (req, res) => {
   try {
-    const privileges = await ClinicalPrivilege.find()
+    const privileges = await ClinicalPrivilege.find(req.user.role === 'SuperAdmin' ? {} : { testEvaluation: { $exists: false } })
       .populate('staffId', 'employeeName employeeId specialty')
       .populate('approvedBy', 'employeeName')
       .populate('assignedApprover', 'employeeName designation role').populate('requestedBy reviewedBy', 'employeeName')
@@ -104,12 +105,19 @@ exports.renewalOppe = async (req, res) => {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.sendStatus(404);
   const request = await ClinicalPrivilege.findOne({
     _id: req.params.id, applicationType: 'renewal', status: 'pending-approval',
-    assignedApprover: req.user._id, requestedBy: { $ne: req.user._id },
+    $or: [
+      ...(canReview(req.user) ? [{ assignedApprover: req.user._id, testEvaluation: { $exists: false } }] : []),
+      ...(req.user.role === 'SuperAdmin' ? [{ testEvaluation: { $exists: true, $ne: null } }] : [])
+    ],
+    requestedBy: { $ne: req.user._id },
     staffId: { $ne: req.user._id }
-  }).select('staffId').lean();
+  }).select('staffId testEvaluation').lean();
   if (!request?.staffId) return res.sendStatus(404);
 
-  const evaluations = await require('../models/OppeEvaluation').find({ clinician: request.staffId })
+  const evaluations = await require('../models/OppeEvaluation').find({
+    clinician: request.staffId,
+    ...(request.testEvaluation ? { _id: request.testEvaluation, testOnly: true } : { testOnly: { $ne: true } })
+  })
     .select('period department scope status insufficientData results.code results.name results.unit results.value results.target results.targetDirection results.targetStrict review reviewedAt decision approvedAt action due completion completedAt reviewer approver owner')
     .populate('reviewer approver owner', 'employeeName -_id')
     .sort({ approvedAt: -1, updatedAt: -1 }).lean();
@@ -182,7 +190,7 @@ exports.getCPDashboard = async (req, res) => {
   try {
     const totalStaff = await User.countDocuments({ role: { $in: ['Physician', 'Nurse', 'Technician'] } });
     const approvedPrivileges = await ClinicalPrivilege.countDocuments({ status: 'approved' });
-    const pendingPrivileges = await ClinicalPrivilege.countDocuments({ status: 'pending-approval' });
+    const pendingPrivileges = await ClinicalPrivilege.countDocuments({ status: 'pending-approval', testEvaluation: { $exists: false } });
     
     const threshold = new Date();
     threshold.setDate(threshold.getDate() + 30);
